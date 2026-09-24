@@ -21,7 +21,6 @@ ruff-check:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
 
-
 ruff-format:
   tags:
     - shift-docker

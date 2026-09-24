@@ -3,7 +3,6 @@ variables:
   SERVICE_PATH_PIONEER_SCORING_SERVICE: "./services/pioneer-scoring-service"
 
 stages:
-  - build
   - checks
   - tests
 

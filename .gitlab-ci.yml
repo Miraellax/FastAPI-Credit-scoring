@@ -9,7 +9,7 @@ stages:
 
 ruff-check:
   tags:
-    - shift-docker
+    - shift-shell
   stage: checks
   image: python:3.13
   script:
@@ -23,7 +23,7 @@ ruff-check:
 
 ruff-format:
   tags:
-    - shift-docker
+    - shift-shell
   stage: checks
   image: python:3.13
   script:
@@ -37,7 +37,7 @@ ruff-format:
 
 mypy-check:
   tags:
-    - shift-docker
+    - shift-shell
   stage: checks
   image: python:3.13
   script:
@@ -54,7 +54,7 @@ mypy-check:
 
 pytest-tests:
   tags:
-    - shift-docker
+    - shift-shell
   stage: tests
   image: python:3.13
   script:

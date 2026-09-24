@@ -3,6 +3,7 @@ variables:
   SERVICE_PATH_PIONEER_SCORING_SERVICE: "./services/pioneer-scoring-service"
 
 stages:
+  - build
   - checks
   - tests
 
@@ -19,6 +20,7 @@ ruff-check:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+
 
 ruff-format:
   tags:

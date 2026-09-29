@@ -1,0 +1,27 @@
+import pytest
+
+from app.api.products.dao import (get_client_id_by_number,
+                                  post_client,
+                                  get_all_products)
+from app.api.products.schema import Client as ClientSchema, PhoneNumber as PhoneNumberSchema
+
+
+@pytest.mark.parametrize("phone_number, expected", (
+    pytest.param(PhoneNumberSchema(phone_number="71234567890"), 0, id="client_exists"),
+    pytest.param(PhoneNumberSchema(phone_number="70000000000"), -1, id="client_not_exists")    
+    ))
+def test_get_client_id_by_number(phone_number, expected, mock_client_db):
+    print(mock_client_db)
+    result = get_client_id_by_number(db=mock_client_db, phone_number=phone_number)
+
+    assert result == expected
+
+def test_post_client_successful(mock_client_db):
+    result = post_client(db=mock_client_db, phone_number="79000000000")
+
+    assert isinstance(result, ClientSchema)
+
+def test_get_all_products_3(mock_product_db):
+    result = get_all_products(db=mock_product_db)
+
+    assert len(result) == 3

@@ -28,7 +28,7 @@ def get_db_products_connection():
 clients = [
     {
         "id": 0,
-        "phone_number": "79123456789"
+        "phone_number": "71234567890"
     }
 ]
 

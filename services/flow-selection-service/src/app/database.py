@@ -1,6 +1,6 @@
 from .api.products.models import Client, Product
 
-products = [
+products_pioneer = [
     Product(
         id=0,
         name="MicroLoan",
@@ -25,8 +25,30 @@ products = [
 ]
 
 
-def get_db_products_connection() -> list[Product]:
-    return products
+products_repeater = [
+    Product(
+        id=0,
+        name="LoyaltyLoan",
+        max_amount=50000,
+        term_days=60,
+        interest_rate_daily=1.8,
+    ),
+    Product(
+        id=1,
+        name="AdvantagePlus",
+        max_amount=120000,
+        term_days=90,
+        interest_rate_daily=1.6,
+    ),
+]
+
+
+def get_db_products_pioneer_connection() -> list[Product]:
+    return products_pioneer
+
+
+def get_db_products_repeater_connection() -> list[Product]:
+    return products_repeater
 
 
 clients = [Client(id=0, phone_number="71234567890")]

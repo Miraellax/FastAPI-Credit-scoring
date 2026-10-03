@@ -15,7 +15,7 @@ def mock_client_db() -> list[Client]:
     ]
 
 @pytest.fixture()
-def mock_product_db() -> list[Product]:
+def mock_pioneer_product_db() -> list[Product]:
     return [
     Product(
         id=0,
@@ -38,6 +38,25 @@ def mock_product_db() -> list[Product]:
         term_days=90,
         interest_rate_daily=1.5,
     ),
+]
+
+@pytest.fixture()
+def mock_repeater_product_db() -> list[Product]:
+    return [
+    Product(
+        id=0,
+        name="LoyaltyLoan",
+        max_amount=50000,
+        term_days=60,
+        interest_rate_daily=1.8,
+    ),
+    Product(
+        id=1,
+        name="AdvantagePlus",
+        max_amount=120000,
+        term_days=90,
+        interest_rate_daily=1.6,
+    )
 ]
 
 @pytest.fixture

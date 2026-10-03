@@ -1,0 +1,50 @@
+variables:
+  SERVICE_PATH: "./services/flow-selection-service"
+
+stages:
+  - build
+  - checks
+  - tests
+
+ruff-check:
+  tags:
+    - shift-docker
+  stage: checks
+  image: python:3.13
+  script:
+    - pip install ruff
+    - ruff check "$SERVICE_PATH"
+
+ruff-format:
+  tags:
+    - shift-docker
+  stage: checks
+  image: python:3.13
+  script:
+    - pip install ruff
+    - ruff format --check "$SERVICE_PATH"
+
+mypy-check:
+  tags:
+    - shift-docker
+  stage: checks
+  image: python:3.13
+  script:
+    - pip install poetry
+    - cd "$SERVICE_PATH"
+    - poetry install
+    - eval $(poetry env activate)
+    - mypy .
+
+
+pytest-tests:
+  tags:
+    - shift-docker
+  stage: tests
+  image: python:3.13
+  script:
+    - pip install poetry
+    - cd "$SERVICE_PATH"
+    - poetry install
+    - eval $(poetry env activate)
+    - pytest

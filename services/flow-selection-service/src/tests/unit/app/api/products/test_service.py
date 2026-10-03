@@ -1,6 +1,7 @@
 import pytest
 
-from app.api.products.schema import FlowType, PhoneNumber as PhoneNumberSchema
+from app.api.products.schema import FlowType
+from app.api.products.schema import PhoneNumber as PhoneNumberSchema
 from app.api.products.service import get_flow_resolver, get_get_flow_products
 
 

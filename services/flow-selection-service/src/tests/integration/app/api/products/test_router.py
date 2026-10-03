@@ -1,7 +1,7 @@
 import pytest
+from fastapi import status
 
 from app.api.products.schema import FlowType
-from fastapi import status
 
 
 @pytest.mark.parametrize("phone_number, expected_flow_type, expected_product_length", (

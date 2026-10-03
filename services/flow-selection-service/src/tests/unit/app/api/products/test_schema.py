@@ -1,7 +1,7 @@
 import pytest
 
 from app.api.products.schema import PhoneNumber as PhoneNumberSchema
-# TODO add mock db
+
 
 @pytest.mark.parametrize("phone_number, expected", (
     pytest.param("7abo4567890", ValueError, id="not_all_digits"),

@@ -1,0 +1,8 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: dockerfile
+    ports:
+      - 443:443
+      - 80:80

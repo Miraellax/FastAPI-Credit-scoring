@@ -1,9 +1,8 @@
 import pytest
 
-from app.api.products.dao import (get_client_id_by_number,
-                                  post_client,
-                                  get_all_products)
-from app.api.products.schema import Client as ClientSchema, PhoneNumber as PhoneNumberSchema
+from app.api.products.dao import get_all_products, get_client_id_by_number, post_client
+from app.api.products.schema import Client as ClientSchema
+from app.api.products.schema import PhoneNumber as PhoneNumberSchema
 
 
 @pytest.mark.parametrize("phone_number, expected", (

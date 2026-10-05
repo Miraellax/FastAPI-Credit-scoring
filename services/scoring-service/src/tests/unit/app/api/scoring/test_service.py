@@ -254,7 +254,7 @@ def test_get_pioneer_score_product_empty_products(score, expected):
     available_products = []  # type: ignore[var-annotated]
     get_score_product = get_get_score_product_pioneer()
 
-    result = get_score_product(products=available_products, score=score) # type: ignore[var-annotated]
+    result = get_score_product(products=available_products, score=score)
 
     assert result == expected
 
@@ -271,7 +271,7 @@ def test_get_pioneer_score_product_empty_products(score, expected):
 def test_get_pioneer_score_product_all_products(score, expected, mock_pioneer_product_db):
     get_score_product = get_get_score_product_pioneer()
 
-    result = get_score_product(products=mock_pioneer_product_db, score=score) # type: ignore[var-annotated]
+    result = get_score_product(products=mock_pioneer_product_db, score=score)
 
     assert result.name == expected
 
@@ -286,7 +286,7 @@ def test_get_pioneer_score_product_all_products(score, expected, mock_pioneer_pr
 def test_get_pioneer_score_product_all_products_rejected(score, mock_pioneer_product_db):
     get_score_product = get_get_score_product_pioneer()
 
-    result = get_score_product(products=mock_pioneer_product_db, score=score) # type: ignore [var-annotated]
+    result = get_score_product(products=mock_pioneer_product_db, score=score)
 
     assert result is None
 
@@ -319,7 +319,7 @@ def test_get_pioneer_decision_resolver(product, expected, mock_pioneer_client_db
     )
     pioneer_decision_resolver = get_pioneer_decision_resolver(mock_pioneer_client_db)
 
-    result = pioneer_decision_resolver(product=product, client_data=client_data) # type: ignore [var-annotated]
+    result = pioneer_decision_resolver(product=product, client_data=client_data)
 
     assert result is expected
 
@@ -409,7 +409,7 @@ def test_get_repeater_score_product_empty_products(score, expected):
     get_score_product = get_get_score_product_repeater(histories=[])
 
     # В тесте история кредитов пуста - не будет отказа из-за плохой истории
-    result = get_score_product(products=available_products, score=score, client_id=-1) # type: ignore[var-annotated]
+    result = get_score_product(products=available_products, score=score, client_id=-1)
 
     assert result == expected
 
@@ -443,7 +443,7 @@ def test_get_repeater_score_product_all_products(score, expected, mock_repeater_
     get_score_product = get_get_score_product_repeater(histories=[])
 
     # В тесте история кредитов пуста - не будет отказа из-за плохой истории
-    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=-1) # type: ignore[var-annotated]
+    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=-1)
 
     assert result.name == expected
 
@@ -482,7 +482,7 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
     ]
     get_score_product = get_get_score_product_repeater(histories=mock_history)
 
-    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=client_id) # type: ignore [var-annotated]
+    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=client_id)
 
     assert result is None
 
@@ -508,6 +508,6 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
 def test_get_repeater_decision_resolver(product, expected, mock_history_db):
     repeater_decision_resolver = get_repeater_decision_resolver(mock_history_db)
 
-    result = repeater_decision_resolver(product=product, client_id=-1) # type: ignore [var-annotated]
+    result = repeater_decision_resolver(product=product, client_id=-1)
 
     assert result is expected

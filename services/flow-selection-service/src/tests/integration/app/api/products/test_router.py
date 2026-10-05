@@ -7,7 +7,7 @@ from app.api.products.schema import FlowType
 @pytest.mark.parametrize(
     "phone_number, expected_flow_type, expected_product_length",
     (
-        pytest.param("71234567890", FlowType.REPEATER, 2, id="repeater"),
+        pytest.param("71234567890", FlowType.REPEATER, 3, id="repeater"),
         pytest.param("70000000000", FlowType.PIONEER, 3, id="pioneer"),
     ),
 )

@@ -67,4 +67,4 @@ pytest-tests:
     matrix:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+        - "$SERVICE_PATH_SCORING_SERVICE"

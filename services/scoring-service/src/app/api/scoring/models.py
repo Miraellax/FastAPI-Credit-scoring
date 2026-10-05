@@ -1,4 +1,7 @@
-class PioneerClient:
+from datetime import date
+
+
+class Client:
     def __init__(
         self,
         id: int,
@@ -30,3 +33,25 @@ class Product:
         self.max_amount = max_amount
         self.term_days = term_days
         self.interest_rate_daily = interest_rate_daily
+
+
+class History:
+    def __init__(
+        self,
+        id: int,
+        owner_id: int,
+        product_name: str,
+        amount: int,
+        issue_date: date,
+        term_days: int,
+        status: bool,
+        close_date: date | None,
+    ):
+        self.id = id
+        self.owner_id = owner_id
+        self.product_name = product_name
+        self.amount = amount
+        self.issue_date = issue_date
+        self.term_days = term_days
+        self.status = status
+        self.close_date = close_date

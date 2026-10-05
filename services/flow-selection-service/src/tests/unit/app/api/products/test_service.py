@@ -35,9 +35,13 @@ def test_resolve_flow(phone_number, expected, mock_client_db):
         pytest.param(FlowType.PIONEER, 3, id="pioneer"),
     ),
 )
-def test_get_flow_products(flow_type, expected, mock_repeater_product_db, mock_pioneer_product_db):
-    get_flow_products = get_get_flow_products(products_pioneer=mock_pioneer_product_db, 
-                                              products_repeater=mock_repeater_product_db)
+def test_get_flow_products(
+    flow_type, expected, mock_repeater_product_db, mock_pioneer_product_db
+):
+    get_flow_products = get_get_flow_products(
+        products_pioneer=mock_pioneer_product_db,
+        products_repeater=mock_repeater_product_db,
+    )
 
     result = get_flow_products(flow_type=flow_type)
 

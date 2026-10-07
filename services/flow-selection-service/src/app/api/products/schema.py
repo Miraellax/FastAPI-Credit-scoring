@@ -9,6 +9,19 @@ class FlowType(Enum):
     REPEATER = "Repeater"
 
 
+class ProductBase(BaseModel):
+    name: str
+    max_amount: int  # в копейках
+    term_days: int
+    interest_rate_daily: Decimal
+
+
+class Product(ProductBase):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PhoneNumber(BaseModel):
     phone_number: str
 
@@ -32,19 +45,6 @@ class ClientCreate(ClientBase):
 
 
 class Client(ClientBase):
-    id: int
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class ProductBase(BaseModel):
-    name: str
-    max_amount: int
-    term_days: int
-    interest_rate_daily: Decimal
-
-
-class Product(ProductBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)

@@ -96,6 +96,7 @@ strict_equality = true
 show_error_codes = true
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
+implicit_reexport = true
 
 [[tool.mypy.overrides]]
 module = ["app.*", ".api.*", ".database"]

@@ -1,5 +1,6 @@
 variables:
-  SERVICE_PATH: "./services/flow-selection-service"
+  SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
+  SERVICE_PATH_PIONEER_SCORING_SERVICE: "./services/pioneer-scoring-service"
 
 stages:
   - build
@@ -13,7 +14,12 @@ ruff-check:
   image: python:3.13
   script:
     - pip install ruff
-    - ruff check "$SERVICE_PATH"
+    - ruff check $SERVICE_PATH
+  parallel:
+    matrix:
+      - SERVICE_PATH:
+        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
 
 ruff-format:
   tags:
@@ -22,7 +28,12 @@ ruff-format:
   image: python:3.13
   script:
     - pip install ruff
-    - ruff format --check "$SERVICE_PATH"
+    - ruff format --check $SERVICE_PATH
+  parallel:
+    matrix:
+      - SERVICE_PATH:
+        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
 
 mypy-check:
   tags:
@@ -31,11 +42,15 @@ mypy-check:
   image: python:3.13
   script:
     - pip install poetry
-    - cd "$SERVICE_PATH"
+    - cd $SERVICE_PATH
     - poetry install
     - eval $(poetry env activate)
     - mypy .
-
+  parallel:
+    matrix:
+      - SERVICE_PATH:
+        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
 
 pytest-tests:
   tags:
@@ -44,7 +59,12 @@ pytest-tests:
   image: python:3.13
   script:
     - pip install poetry
-    - cd "$SERVICE_PATH"
+    - cd $SERVICE_PATH
     - poetry install
     - eval $(poetry env activate)
     - pytest
+  parallel:
+    matrix:
+      - SERVICE_PATH:
+        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"

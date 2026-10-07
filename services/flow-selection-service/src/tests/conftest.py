@@ -1,44 +1,45 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.products.models import Client
+from app.api.products.models import Product
+
 from app.service import app
 
 
 @pytest.fixture(scope="function")
-def mock_client_db():
+def mock_client_db() -> list[Client]:
     return [
-        {
-        "id": 0,
-        "phone_number": "71234567890"
-        }
+    Client(id=0,
+            phone_number="71234567890")
     ]
 
 @pytest.fixture()
-def mock_product_db():
+def mock_product_db() -> list[Product]:
     return [
-        {
-            "id": 0,
-            "name": "MicroLoan",
-            "max_amount": 3000000,
-            "term_days": 30,
-            "interest_rate_daily": "2.0"
-        },
-        {
-            "id": 1,
-            "name": "QuickMoney",
-            "max_amount": 1500000,
-            "term_days": 15,
-            "interest_rate_daily": "2.5"
-        },
-        {
-            "id": 2,
-            "name": "ConsumerLoan",
-            "max_amount": 50000000,
-            "term_days": 90,
-            "interest_rate_daily": "1.5"
-        }
-    ]
+    Product(
+        id=0,
+        name="MicroLoan",
+        max_amount=3000000,
+        term_days=30,
+        interest_rate_daily=2.0,
+    ),
+    Product(
+        id=1,
+        name="QuickMoney",
+        max_amount=1500000,
+        term_days=15,
+        interest_rate_daily=2.5,
+    ),
+    Product(
+        id=2,
+        name="ConsumerLoan",
+        max_amount=50000000,
+        term_days=90,
+        interest_rate_daily=1.5,
+    ),
+]
 
 @pytest.fixture
-def test_client():
+def test_client() -> TestClient:
     return TestClient(app)

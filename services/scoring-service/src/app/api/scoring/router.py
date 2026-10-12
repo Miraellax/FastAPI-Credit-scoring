@@ -74,7 +74,7 @@ async def post_get_repeater_client_scoring(
     if client is None:
         raise HTTPException(
             status_code=404,
-            detail="Клиент с указанным номером телефона не найден в списке repeater",  # noqa: RUF001
+            detail="Клиент с указанным номером телефона не найден в списке repeater",
         )
 
     # Оценка клиента

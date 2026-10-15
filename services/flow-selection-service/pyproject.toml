@@ -12,7 +12,9 @@ dependencies = [
     "uvicorn (>=0.53.0,<0.54.0)",
     "httpx2 (>=2.13.0,<3.0.0)",
     "types-pyyaml (>=6.0.12.20260906,<7.0.0.0)",
-    "pydantic-settings (>=2.16.0,<3.0.0)"
+    "pydantic-settings (>=2.16.0,<3.0.0)",
+    "types-requests (>=2.33.0.20261006,<3.0.0.0)",
+    "urllib3 (>=2.8.0,<3.0.0)"
 ]
 
 [tool.poetry]

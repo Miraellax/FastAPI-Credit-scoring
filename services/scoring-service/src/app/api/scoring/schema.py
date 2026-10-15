@@ -3,12 +3,20 @@ from decimal import Decimal
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic_settings import BaseSettings
 
 
 class EmploymentType(Enum):
     FULLTIME = "Full_time"
     FREELANCE = "Freelance"
     UNEMPLOYED = "Unemployed"
+
+
+class Settings(BaseSettings):
+    base_url: str
+    timeout: int
+    retries_max_attempts: int
+    retries_delay: int
 
 
 class ProductBase(BaseModel):
@@ -38,18 +46,29 @@ class PhoneNumber(BaseModel):
         return self
 
 
-# PioneerClient в БД
-class UserDataBase(BaseModel):
-    phone: PhoneNumber
+# Базовый класс данных профиля с изменяемыми данными  # noqa: RUF003
+# Поля используются для остальных UserData классов
+# Client в БД
+class UserDataEditable(BaseModel):
     age: int
     monthly_income: int  # в рублях
     employment_type: EmploymentType
     has_property: bool
 
+
+class UserDataBase(UserDataEditable):
+    phone: PhoneNumber
+
     @model_validator(mode="after")
     def validate_age_(self):  # type: ignore [no-untyped-def]
-        if self.age < 0:
-            raise ValueError("Возраст должен быть числом больше нуля")
+        if self.age <= 0 or self.age >= 120:
+            raise ValueError("Возраст должен быть числом больше 0 и меньше 120")
+        return self
+
+    @model_validator(mode="after")
+    def validate_monthly_income_(self):  # type: ignore [no-untyped-def]
+        if self.monthly_income <= 0:
+            raise ValueError("Ежемесячный доход должен быть положительным числом")
         return self
 
 
@@ -68,22 +87,12 @@ class ProductStatuses(Enum):
     CLOSED = False
 
 
-class HistoryBase(BaseModel):
-    owner_id: int
-    product_name: str
-    amount: int
-    issue_date: date
-    term_days: int
-    status: ProductStatuses  # is_open
+# Базовый класс данных истории кредита с изменяемыми данными  # noqa: RUF003
+# Поля используются для остальных History классов
+class HistoryEditable(BaseModel):
+    loan_id: str  # loan_{phone}_{timestamp}
+    status: ProductStatuses
     close_date: date | None
-
-    @model_validator(mode="after")
-    def validate_dates_(self):  # type: ignore [no-untyped-def]
-        if self.close_date is not None and self.issue_date > self.close_date:
-            raise ValueError(
-                "Дата закрытия кредита должна быть не раньше даты открытия"
-            )
-        return self
 
     @model_validator(mode="after")
     def validate_closed_status_(self):  # type: ignore [no-untyped-def]
@@ -94,13 +103,39 @@ class HistoryBase(BaseModel):
         return self
 
 
+class HistoryBase(HistoryEditable):
+    owner_id: int
+    product_name: str
+    amount: int
+    issue_date: date
+    term_days: int
+
+    @model_validator(mode="after")
+    def validate_dates_(self):  # type: ignore [no-untyped-def]
+        if self.close_date is not None and self.issue_date > self.close_date:
+            raise ValueError(
+                "Дата закрытия кредита должна быть не раньше даты открытия"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_term_days_(self):  # type: ignore [no-untyped-def]
+        if self.term_days <= 0:
+            raise ValueError("Длительность кредита должна быть положительным числом")
+        return self
+
+    @model_validator(mode="after")
+    def validate_amount_(self):  # type: ignore [no-untyped-def]
+        if self.amount <= 0:
+            raise ValueError("Сумма кредита должна быть положительным числом")
+        return self
+
+
 class HistoryCreate(HistoryBase):
     pass
 
 
 class History(HistoryBase):
-    id: int
-
     model_config = ConfigDict(from_attributes=True)
 
 

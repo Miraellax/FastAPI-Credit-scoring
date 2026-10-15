@@ -1,26 +1,52 @@
 import abc
+import datetime
+import logging
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Annotated, override
 
-from fastapi import Depends
+import yaml
+from fastapi import Depends, HTTPException, status
+from requests import Session
+from requests.adapters import HTTPAdapter
+from urllib3 import Retry
 
-from ...database import get_db_clients_connection, get_db_histories_connection
-from .dao import (
-    get_client_data_by_number,
-    get_history_by_owner_id,
-    post_client,
-    post_history,
-)
-from .models import Client as ClientModel
-from .models import History as HistoryModel
-from .schema import EmploymentType, ProductStatuses, ScoringDecisionType
+from .dao import get_client_data_by_number, post_client_and_history, post_history
+from .schema import EmploymentType, ProductStatuses, ScoringDecisionType, Settings
+from .schema import History as HistorySchema
 from .schema import HistoryCreate as HistoryCreateSchema
 from .schema import PhoneNumber as PhoneNumberSchema
 from .schema import Product as ProductSchema
 from .schema import UserData as UserDataSchema
 from .schema import UserDataBase as UserDataBaseSchema
 from .schema import UserDataCreate as UserDataCreateSchema
+
+logger = logging.getLogger(__name__)
+
+
+def get_data_service_config() -> Settings:
+    with open("config.yaml") as stream:
+        config = yaml.safe_load(stream)
+        return Settings(
+            base_url=config["data_service"]["base_url"],
+            timeout=config["data_service"]["timeout"],
+            retries_max_attempts=config["data_service"]["retries"]["max_attempts"],
+            retries_delay=config["data_service"]["retries"]["delay"],
+        )
+
+
+def get_user_data_session(
+    settings: Annotated[Settings, Depends(get_data_service_config)],
+) -> Session:
+    session = Session()
+    retry = Retry(
+        total=settings.retries_max_attempts,
+        backoff_factor=settings.retries_delay,
+        status_forcelist=[408, 500, 502, 503, 504],
+    )
+    session.mount(prefix=settings.base_url, adapter=HTTPAdapter(max_retries=retry))
+
+    return session
 
 
 class ScoringRule(abc.ABC):
@@ -163,14 +189,50 @@ def get_get_score_product_pioneer() -> Callable[
 
 
 def get_pioneer_decision_resolver(
-    clients: Annotated[list[ClientModel], Depends(get_db_clients_connection)],
-) -> Callable[[ProductSchema | None, UserDataCreateSchema], ScoringDecisionType]:
+    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
+    user_data_session: Annotated[Session, Depends(get_user_data_session)],
+) -> Callable[[ProductSchema | None, UserDataCreateSchema, str], ScoringDecisionType]:
     def pioneer_decision_resolver(
-        product: ProductSchema | None, client_data: UserDataCreateSchema
+        product: ProductSchema | None,
+        client_data: UserDataCreateSchema,
+        endpoint_data: str,
     ) -> ScoringDecisionType:
         if product is not None:
-            # Сохранение клиента при успешно выбранном продукте
-            post_client(db=clients, client=client_data)
+            # owner_id определяется при загрузке клиента в БД
+            loan_id = (
+                f"loan_{client_data.phone.phone_number}_"
+                + f"{datetime.datetime.now(tz=datetime.UTC).strftime('%Y%m%d%H%M%S')}"
+            )
+            history = HistoryCreateSchema(
+                loan_id=loan_id,
+                owner_id=-1,
+                product_name=product.name,
+                amount=product.max_amount,
+                issue_date=datetime.datetime.now(tz=datetime.UTC).date(),
+                term_days=product.term_days,
+                status=ProductStatuses.OPEN,
+                close_date=None,
+            )
+            # Сохранение клиента и продукта при успешно выбранном продукте
+            response_code = post_client_and_history(
+                client=client_data,
+                history=history,
+                settings=user_data_settings,
+                session=user_data_session,
+                endpoint_data=endpoint_data,
+            )
+            if response_code != status.HTTP_201_CREATED:
+                status_code = status.HTTP_502_BAD_GATEWAY
+                msg = "Не удалось сохранить данные клиента"
+
+                logger.error(
+                    f"{endpoint_data} phone_number={client_data.phone.phone_number} "
+                    + f"status={status_code} msg={msg}"
+                )
+                raise HTTPException(
+                    status_code=status_code,
+                    detail=msg,
+                )
             return ScoringDecisionType.ACCEPTED
 
         return ScoringDecisionType.REJECTED
@@ -178,39 +240,97 @@ def get_pioneer_decision_resolver(
     return pioneer_decision_resolver
 
 
-def get_get_client_by_number(
-    clients: Annotated[list[ClientModel], Depends(get_db_clients_connection)],
-) -> Callable[[PhoneNumberSchema], UserDataSchema | None]:
-    def get_client_by_number(phone_number: PhoneNumberSchema) -> UserDataSchema | None:
-        return get_client_data_by_number(db=clients, phone_number=phone_number)
+def get_check_client_is_pioneer(
+    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
+    user_data_session: Annotated[Session, Depends(get_user_data_session)],
+) -> Callable[[PhoneNumberSchema, str], bool]:
+    def check_client_is_pioneer(
+        phone_number: PhoneNumberSchema, endpoint_data: str
+    ) -> bool:
+        response_code, _, _ = get_client_data_by_number(
+            phone_number=phone_number.phone_number,
+            settings=user_data_settings,
+            session=user_data_session,
+            endpoint_data=endpoint_data,
+        )
 
-    return get_client_by_number
+        return response_code == status.HTTP_404_NOT_FOUND
+
+    return check_client_is_pioneer
 
 
-def check_client_history_is_clear(db: list[HistoryModel], client_id: int) -> bool:
-    client_history = get_history_by_owner_id(db=db, client_id=client_id)
+def get_get_client_profile_and_history_by_number(
+    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
+    user_data_session: Annotated[Session, Depends(get_user_data_session)],
+) -> Callable[[PhoneNumberSchema, str], tuple[UserDataSchema, list[HistorySchema]]]:
+    def get_client_profile_and_history_by_number(
+        phone_number: PhoneNumberSchema, endpoint_data: str
+    ) -> tuple[UserDataSchema, list[HistorySchema]]:
+        response_code, client_profile, client_history = get_client_data_by_number(
+            phone_number=phone_number.phone_number,
+            settings=user_data_settings,
+            session=user_data_session,
+            endpoint_data=endpoint_data,
+        )
+        if response_code == status.HTTP_404_NOT_FOUND or client_profile is None:
+            status_code = status.HTTP_404_NOT_FOUND
+            msg = f"Пользователь с номером {phone_number.phone_number} не найден"
 
+            logger.error(
+                f"{endpoint_data} phone_number={phone_number.phone_number} "
+                + f"status={status_code} msg={msg}"
+            )
+            raise HTTPException(
+                status_code=status_code,
+                detail=msg,
+            )
+        if client_history is None:
+            status_code = status.HTTP_404_NOT_FOUND
+            msg = (
+                "Данные кредитной истории пользователя с номером "
+                + f"{phone_number.phone_number} не найдены"
+            )
+
+            logger.error(
+                f"{endpoint_data} phone_number={phone_number.phone_number}"
+                + f"status={status_code} msg={msg}"
+            )
+            raise HTTPException(
+                status_code=status_code,
+                detail=msg,
+            )
+        return client_profile, client_history
+
+    return get_client_profile_and_history_by_number
+
+
+def check_client_history_is_clear(client_history: list[HistorySchema]) -> bool:
     for history in client_history:
         # Кредит открыт
         if history.status is ProductStatuses.OPEN:
             return False
         # Кредит закрыт, но дата закрытия позже ожидаемой
-        if history.close_date is not None and (
-            history.close_date > history.issue_date + timedelta(history.term_days)
+        # или открытый кредит старше 180 дней
+        if (
+            history.close_date is not None
+            and (history.close_date > history.issue_date + timedelta(history.term_days))
+        ) or (
+            history.issue_date + timedelta(days=180)
+            < datetime.datetime.now(tz=datetime.UTC).date()
         ):
             return False
     # Нет просроченных и незакрытых кредитов
     return True
 
 
-def get_get_score_product_repeater(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[list[ProductSchema], int | None, int], ProductSchema | None]:
+def get_get_score_product_repeater() -> Callable[
+    [list[ProductSchema], int | None, list[HistorySchema]], ProductSchema | None
+]:
     def get_score_product_repeater(
-        products: list[ProductSchema], score: int | None, client_id: int
+        products: list[ProductSchema], score: int | None, history: list[HistorySchema]
     ) -> ProductSchema | None:
         # Проверка наличия незакрытых/просроченных кредитов
-        if check_client_history_is_clear(histories, client_id) is False:
+        if check_client_history_is_clear(history) is False:
             return None
 
         # Проверка доступности продуктов по оценке клиента
@@ -240,23 +360,50 @@ def get_get_score_product_repeater(
 
 
 def get_repeater_decision_resolver(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[ProductSchema | None, int], ScoringDecisionType]:
+    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
+    user_data_session: Annotated[Session, Depends(get_user_data_session)],
+) -> Callable[[ProductSchema | None, int, PhoneNumberSchema, str], ScoringDecisionType]:
     def repeater_decision_resolver(
-        product: ProductSchema | None, client_id: int
+        product: ProductSchema | None,
+        client_id: int,
+        phone_number: PhoneNumberSchema,
+        endpoint_data: str,
     ) -> ScoringDecisionType:
         if product is not None:
             # Сохранение продукта в историю при успешно выбранном продукте
+            loan_id = (
+                f"loan_{phone_number.phone_number}_"
+                + f"{datetime.datetime.now(tz=datetime.UTC).strftime('%Y%m%d%H%M%S')}"
+            )
             history = HistoryCreateSchema(
+                loan_id=loan_id,
                 owner_id=client_id,
                 product_name=product.name,
                 amount=product.max_amount,
-                issue_date=date.today(),  # noqa: DTZ011
+                issue_date=datetime.datetime.now(tz=datetime.UTC).date(),
                 term_days=product.term_days,
                 status=ProductStatuses.OPEN,
                 close_date=None,
             )
-            post_history(db=histories, history=history)
+            response_code = post_history(
+                phone_number=phone_number,
+                history=history,
+                settings=user_data_settings,
+                session=user_data_session,
+                endpoint_data=endpoint_data,
+            )
+            if response_code != status.HTTP_201_CREATED:
+                status_code = status.HTTP_502_BAD_GATEWAY
+                msg = "Не удалось сохранить данные клиента"
+
+                logger.error(
+                    f"{endpoint_data} phone_number={phone_number.phone_number} "
+                    + f"status={status_code} msg={msg}"
+                )
+                raise HTTPException(
+                    status_code=status_code,
+                    detail=msg,
+                )
             return ScoringDecisionType.ACCEPTED
 
         return ScoringDecisionType.REJECTED

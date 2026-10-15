@@ -40,6 +40,7 @@ class PhoneNumber(BaseModel):
 
 # Базовый класс данных профиля с изменяемыми данными  # noqa: RUF003
 # Поля используются для остальных UserData классов
+# Client в БД
 class UserDataEditable(BaseModel):
     age: int
     monthly_income: int  # в рублях
@@ -47,7 +48,6 @@ class UserDataEditable(BaseModel):
     has_property: bool
 
 
-# Client в БД
 class UserDataBase(UserDataEditable):
     phone: PhoneNumber
 

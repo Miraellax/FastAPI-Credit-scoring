@@ -1,7 +1,19 @@
 class Client:
-    def __init__(self, id: int, phone_number: str):
+    def __init__(
+        self,
+        id: int,
+        phone: str,
+        age: int,
+        monthly_income: int,
+        employment_type: str,
+        has_property: bool,
+    ):
         self.id = id
-        self.phone_number = phone_number
+        self.phone = phone
+        self.age = age
+        self.monthly_income = monthly_income
+        self.employment_type = employment_type
+        self.has_property = has_property
 
 
 class Product:

@@ -20,9 +20,11 @@ from app.api.scoring.service import (
     check_client_history_is_clear
 )
 from app.api.scoring.schema import UserDataBase as UserDataBaseSchema
-from app.api.scoring.schema import EmploymentType
+from app.api.scoring.schema import EmploymentType, ProductStatuses
+from app.api.scoring.schema import HistoryCreate as HistoryCreateSchema
 from app.api.scoring.models import Product as ProductModel
 from app.api.scoring.models import History as HistoryModel
+import app.api.scoring.service
 
 
 @pytest.mark.parametrize(
@@ -53,7 +55,7 @@ def test_scoring_rule_age(age, expected):
 @pytest.mark.parametrize(
     "age, expected",
     (
-        pytest.param(0, None, id="lower_none"),
+        pytest.param(1, None, id="lower_none"),
         pytest.param(15, None, id="middle_none"),
         pytest.param(17, None, id="higher_none")
     ),
@@ -100,7 +102,7 @@ def test_scoring_monthly_income(monthly_income, expected):
 @pytest.mark.parametrize(
     "monthly_income, expected",
     (
-        pytest.param(0, None, id="lower_none"),
+        pytest.param(1, None, id="lower_none"),
         pytest.param(5000, None, id="middle_none"),
         pytest.param(9999, None, id="higher_none")
     ),
@@ -198,7 +200,7 @@ def test_scoring_has_property(has_property, expected):
             UserDataBaseSchema(
                 phone=PhoneNumberSchema(phone_number="70123456789"),
                 age=5,
-                monthly_income=0,
+                monthly_income=1,
                 employment_type=EmploymentType.FREELANCE,
                 has_property=True,
             ),
@@ -308,7 +310,11 @@ def test_get_pioneer_score_product_all_products_rejected(score, mock_pioneer_pro
         pytest.param(None, ScoringDecisionType.REJECTED, id="rejected"),
     ),
 )
-def test_get_pioneer_decision_resolver(product, expected, mock_pioneer_client_db):
+def test_get_pioneer_decision_resolver(product, expected, get_mock_settings, monkeypatch):
+    def mock_post_client_and_history(*args, **kwargs):
+        return 201
+    monkeypatch.setattr(app.api.scoring.service, "post_client_and_history", mock_post_client_and_history)
+
     client_data = UserDataBaseSchema(
         phone=PhoneNumberSchema(phone_number="70123456789"),
         age=20,
@@ -316,9 +322,12 @@ def test_get_pioneer_decision_resolver(product, expected, mock_pioneer_client_db
         employment_type=EmploymentType.UNEMPLOYED,
         has_property=True,
     )
-    pioneer_decision_resolver = get_pioneer_decision_resolver(mock_pioneer_client_db)
+    pioneer_decision_resolver = get_pioneer_decision_resolver(user_data_settings=get_mock_settings,
+                                                              user_data_session=None)
 
-    result = pioneer_decision_resolver(product=product, client_data=client_data)
+    result = pioneer_decision_resolver(product=product,
+                                       client_data=client_data,
+                                       endpoint_data=None)
 
     assert result is expected
 
@@ -364,7 +373,7 @@ def test_repeater_scoring_rule_sum_none(user_data):
             UserDataBaseSchema(
                 phone=PhoneNumberSchema(phone_number="70123456789"),
                 age=20,
-                monthly_income=0,
+                monthly_income=1,
                 employment_type=EmploymentType.FREELANCE,
                 has_property=True,
             ),
@@ -389,6 +398,55 @@ def test_repeater_scoring_rule_sum_not_none(user_data):
 
     assert result is not None
 
+@pytest.mark.parametrize(
+    "history, expected",
+    (
+        pytest.param(HistoryCreateSchema(
+                        loan_id="loan_0_0",
+                        status=ProductStatuses.OPEN,
+                        close_date=None,
+                        owner_id=0,
+                        product_name="PrimeCredit",
+                        amount=1000,
+                        issue_date=date(2026, 10, 10),
+                        term_days=100,
+                    ), False, id="false_opened_credit"),
+        pytest.param(HistoryCreateSchema(
+                        loan_id="loan_0_0",
+                        status=ProductStatuses.CLOSED,
+                        close_date=date(2026, 12, 10),
+                        owner_id=0,
+                        product_name="PrimeCredit",
+                        amount=1000,
+                        issue_date=date(2026, 10, 10),
+                        term_days=10,
+                    ), False, id="false_expired_credit"),
+        pytest.param(HistoryCreateSchema(
+                        loan_id="loan_0_0",
+                        status=ProductStatuses.CLOSED,
+                        close_date=date(2027, 10, 10),
+                        owner_id=0,
+                        product_name="PrimeCredit",
+                        amount=1000,
+                        issue_date=date(2000, 10, 10),
+                        term_days=100,
+                    ), False, id="false_180_days_old_credit"),
+        pytest.param(HistoryCreateSchema(
+                        loan_id="loan_0_0",
+                        status=ProductStatuses.CLOSED,
+                        close_date=date(2026, 10, 15),
+                        owner_id=0,
+                        product_name="PrimeCredit",
+                        amount=1000,
+                        issue_date=date(2026, 10, 10),
+                        term_days=100,
+                    ), True, id="true"),
+    ),
+)
+def test_check_client_history_is_clear(history, expected):
+    result = check_client_history_is_clear([history])
+
+    assert result == expected
 
 @pytest.mark.parametrize(
     "score, expected",
@@ -403,26 +461,12 @@ def test_repeater_scoring_rule_sum_not_none(user_data):
         pytest.param(12, None, id="middle_primecredit"),
     ),
 )
-def test_get_repeater_score_product_empty_products(score, expected):
+def test_get_repeater_score_product_empty_products(score, expected, monkeypatch):
     available_products = []  # type: ignore[var-annotated]
-    get_score_product = get_get_score_product_repeater(histories=[])
+    get_score_product = get_get_score_product_repeater()
 
     # В тесте история кредитов пуста - не будет отказа из-за плохой истории
-    result = get_score_product(products=available_products, score=score, client_id=-1)
-
-    assert result == expected
-
-
-@pytest.mark.parametrize(
-    "client_id, expected",
-    (
-        pytest.param(2, True, id="successful"),
-        pytest.param(0, False, id="open_credit"),
-        pytest.param(1, False, id="expired_credit")
-    ),
-)
-def test_check_client_history_is_clear(client_id, expected, mock_history_db):
-    result = check_client_history_is_clear(db=mock_history_db, client_id=client_id)
+    result = get_score_product(products=available_products, score=score, history=[])
 
     assert result == expected
 
@@ -438,11 +482,10 @@ def test_check_client_history_is_clear(client_id, expected, mock_history_db):
         pytest.param(12, "PrimeCredit", id="middle_primecredit"),
     ),
 )
-def test_get_repeater_score_product_all_products(score, expected, mock_repeater_product_db):
-    get_score_product = get_get_score_product_repeater(histories=[])
+def test_get_repeater_score_product_all_products(score, expected, mock_repeater_product_db, monkeypatch):
+    get_score_product = get_get_score_product_repeater()
 
-    # В тесте история кредитов пуста - не будет отказа из-за плохой истории
-    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=-1)
+    result = get_score_product(products=mock_repeater_product_db, score=score, history=[])
 
     assert result.name == expected
 
@@ -479,9 +522,9 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
             close_date=date(2027, 9, 30),
         )
     ]
-    get_score_product = get_get_score_product_repeater(histories=mock_history)
+    get_score_product = get_get_score_product_repeater()
 
-    result = get_score_product(products=mock_repeater_product_db, score=score, client_id=client_id)
+    result = get_score_product(products=mock_repeater_product_db, score=score, history=mock_history)
 
     assert result is None
 
@@ -503,9 +546,17 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
         pytest.param(None, ScoringDecisionType.REJECTED, id="rejected"),
     ),
 )
-def test_get_repeater_decision_resolver(product, expected, mock_history_db):
-    repeater_decision_resolver = get_repeater_decision_resolver(mock_history_db)
+def test_get_repeater_decision_resolver(product, expected, get_mock_settings, monkeypatch):
+    def mock_post_history(*args, **kwargs):
+        return 201
+    monkeypatch.setattr(app.api.scoring.service, "post_history", mock_post_history)
 
-    result = repeater_decision_resolver(product=product, client_id=-1)
+    repeater_decision_resolver = get_repeater_decision_resolver(user_data_settings=get_mock_settings,
+                                                                user_data_session=None)
+
+    result = repeater_decision_resolver(product=product,
+                                        client_id=0,
+                                        phone_number=PhoneNumberSchema(phone_number="70123456789"),
+                                        endpoint_data=None)
 
     assert result is expected

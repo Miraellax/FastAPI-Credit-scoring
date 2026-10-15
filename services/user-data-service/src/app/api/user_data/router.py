@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from datetime import date
 from typing import Annotated
@@ -21,6 +22,8 @@ from .service import (
     get_update_profile_data_by_phone_number,
 )
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/user-data", tags=["User Data"])
 
 
@@ -35,18 +38,32 @@ async def get_user_data(
         Callable[[int], list[HistorySchema]], Depends(get_get_client_history)
     ],
 ) -> GetUserDataResult:
+    endpoint_data = "GET /api/user-data/"
+
     # Проверка номера телефона
     try:
         phone_number = PhoneNumberSchema(phone_number=phone)
-    except ValidationError as e:
-        raise HTTPException(status_code=422, detail=e.errors()[0]["msg"]) from e
+    except ValidationError as err:
+        status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+        msg = err.errors()[0]["msg"]
+
+        logger.error(
+            f"{endpoint_data} phone_number={phone} " + f"status={status_code} msg={msg}"
+        )
+        raise HTTPException(status_code=status_code, detail=msg) from err
 
     # Получение данных профиля клиента
     client_data = get_client_by_number(phone_number)
     if client_data is None:
+        status_code = status.HTTP_404_NOT_FOUND
+        msg = "Клиент с указанным номером телефона не найден"
+
+        logger.error(
+            f"{endpoint_data} phone_number={phone} " + f"status={status_code} msg={msg}"
+        )
         raise HTTPException(
-            status_code=404,
-            detail="Клиент с указанным номером телефона не найден",
+            status_code=status_code,
+            detail=msg,
         )
 
     # Получение истории клиента
@@ -84,6 +101,8 @@ async def put_user_data(
         Callable[[str, date], HistorySchema | None], Depends(get_update_loan_close_date)
     ],
 ) -> None:
+    endpoint_data = "PUT /api/user-data/"
+
     # Проверка существования клиента в БД по номеру телефона
     client = get_client_by_number(body.phone)
 
@@ -91,31 +110,61 @@ async def put_user_data(
     if client is None:
         if body.profile is None:
             if body.loan_entry is not None:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Указанный пользователь не существует - невозможно "
-                    "добавить запись кредитной истории",
+                status_code = status.HTTP_404_NOT_FOUND
+                msg = (
+                    "Указанный пользователь не существует - невозможно добавить "
+                    + "запись кредитной истории"
                 )
+
+                logger.error(
+                    f"{endpoint_data} phone_number={body.phone} "
+                    + f"status={status_code} msg={msg}"
+                )
+                raise HTTPException(
+                    status_code=status_code,
+                    detail=msg,
+                )
+            status_code = status.HTTP_400_BAD_REQUEST
+            msg = "Не переданы данные для создания профиля и кредитной истории"
+
+            logger.error(
+                f"{endpoint_data} phone_number={body.phone} "
+                + f"status={status_code} msg={msg}"
+            )
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Не переданы данные для создания профиля и кредитной истории",
+                status_code=status_code,
+                detail=msg,
             )
         # Сохранение нового пользователя в БД
         try:
             new_client = post_profile_data(body.profile, body.phone)
         except Exception as err:
+            status_code = status.HTTP_400_BAD_REQUEST
+            msg = f"Не удалось создать профиль клиента: {err}"
+
+            logger.error(
+                f"{endpoint_data} phone_number={body.phone} "
+                + f"status={status_code} msg={msg}"
+            )
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Не удалось создать профиль клиента: {err}",
+                status_code=status_code,
+                detail=msg,
             ) from err
         # Сохранение переданной истории в БД
         if body.loan_entry is not None:
             try:
                 post_history_data(new_client.id, body.loan_entry)
             except Exception as err:
+                status_code = status.HTTP_400_BAD_REQUEST
+                msg = f"Не удалось создать запись кредитной истории: {err}"
+
+                logger.error(
+                    f"{endpoint_data} phone_number={body.phone} "
+                    + f"status={status_code} msg={msg}"
+                )
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Не удалось создать запись кредитной истории: {err}",
+                    status_code=status_code,
+                    detail=msg,
                 ) from err
         response.status_code = status.HTTP_201_CREATED
 
@@ -126,10 +175,16 @@ async def put_user_data(
             try:
                 update_profile_data(body.profile, body.phone)
             except Exception as err:
+                status_code = status.HTTP_400_BAD_REQUEST
+                msg = f"Не удалось обновить данные профиля: {err}"
+
+                logger.error(
+                    f"{endpoint_data} phone_number={body.phone} "
+                    + f"status={status_code} msg={msg}"
+                )
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Не удалось обновить \
-                                    данные профиля: {err}",
+                    status_code=status_code,
+                    detail=msg,
                 ) from err
             response.status_code = status.HTTP_200_OK
         # Обновление данных кредитной истории
@@ -138,15 +193,31 @@ async def put_user_data(
             # Обновление существующей записи кредитной истории, (status, close_date)
             if loan_exists_check:
                 if body.loan_entry.status is ProductStatuses.OPEN:
+                    status_code = status.HTTP_400_BAD_REQUEST
+                    msg = (
+                        "Невозможно обновить статус записи кредитной истории "
+                        + "на Открытый"
+                    )
+
+                    logger.error(
+                        f"{endpoint_data} phone_number={body.phone} "
+                        + f"status={status_code} msg={msg}"
+                    )
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Невозможно обновить статус записи кредитной истории "
-                        "на Открытый",
+                        status_code=status_code,
+                        detail=msg,
                     )
                 if body.loan_entry.close_date is None:
+                    status_code = status.HTTP_400_BAD_REQUEST
+                    msg = "Не указана дата закрытия кредита"
+
+                    logger.error(
+                        f"{endpoint_data} phone_number={body.phone} "
+                        + f"status={status_code} msg={msg}"
+                    )
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Не указана дата закрытия кредита",
+                        status_code=status_code,
+                        detail=msg,
                     )
                 try:
                     update_loan_close_date(
@@ -154,10 +225,16 @@ async def put_user_data(
                         body.loan_entry.close_date,
                     )
                 except Exception as err:
+                    status_code = status.HTTP_400_BAD_REQUEST
+                    msg = f"Не удалось обновить данные записи кредитной истории: {err}"
+
+                    logger.error(
+                        f"{endpoint_data} phone_number={body.phone} "
+                        + f"status={status_code} msg={msg}"
+                    )
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Не удалось обновить данные записи кредитной \
-                                    истории: {err}",
+                        status_code=status_code,
+                        detail=msg,
                     ) from err
                 response.status_code = status.HTTP_200_OK
             # Создание новой записи кредитной истории
@@ -165,10 +242,16 @@ async def put_user_data(
                 try:
                     post_history_data(client.id, body.loan_entry)
                 except Exception as err:
+                    status_code = status.HTTP_400_BAD_REQUEST
+                    msg = f"Не удалось обновить данные записи кредитной истории: {err}"
+
+                    logger.error(
+                        f"{endpoint_data} phone_number={body.phone} "
+                        + f"status={status_code} msg={msg}"
+                    )
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Не удалось создать обновить данные \
-                        записи кредитной истории: {err}",
+                        status_code=status_code,
+                        detail=msg,
                     ) from err
                 response.status_code = status.HTTP_201_CREATED
     return

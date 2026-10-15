@@ -1,6 +1,12 @@
 import pytest
+from decimal import Decimal
 
 from app.api.products.schema import PhoneNumber as PhoneNumberSchema
+from app.api.products.schema import UserData as UserDataSchema
+from app.api.products.schema import UserDataBase as UserDataBaseSchema
+from app.api.products.schema import UserDataCreate as UserDataCreateSchema
+from app.api.products.schema import EmploymentType
+from app.api.products.schema import Product as ProductSchema
 
 
 @pytest.mark.parametrize(
@@ -19,3 +25,114 @@ def test_phone_number_validation(phone_number, expected):
 
 def test_phone_number_validation_correct():
     PhoneNumberSchema(phone_number="71234567890")
+
+
+@pytest.mark.parametrize(
+    "age, expected",
+    (
+        pytest.param(0, ValueError, id="zero"),
+        pytest.param(-1, ValueError, id="negative"),
+        pytest.param(120, ValueError, id="120"),
+        pytest.param(121, ValueError, id="above_120"),
+    ),
+)
+def test_user_data_age_validation_error(age, expected):
+    with pytest.raises(expected):
+        UserDataBaseSchema(
+            phone=PhoneNumberSchema(phone_number="70123456789"),
+            age=age,
+            monthly_income=10000,
+            employment_type=EmploymentType.FREELANCE,
+            has_property=True,
+        )
+
+
+@pytest.mark.parametrize(
+    "age",
+    (
+        pytest.param(1, id="1"),
+        pytest.param(119, id="119"),
+    ),
+)
+def test_user_data_age_validation_succesful(age):
+    UserDataBaseSchema(
+        phone=PhoneNumberSchema(phone_number="70123456789"),
+        age=age,
+        monthly_income=10000,
+        employment_type=EmploymentType.FREELANCE,
+        has_property=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "monthly_income, expected",
+    (
+        pytest.param(0, ValueError, id="zero"),
+        pytest.param(-1, ValueError, id="negative"),
+    ),
+)
+def test_user_data_monthly_income_validation_error(monthly_income, expected):
+    with pytest.raises(expected):
+        UserDataBaseSchema(
+            phone=PhoneNumberSchema(phone_number="70123456789"),
+            age=18,
+            monthly_income=monthly_income,
+            employment_type=EmploymentType.FREELANCE,
+            has_property=True,
+        )
+
+
+def test_user_data_monthly_income_validation_successful():
+    UserDataBaseSchema(
+        phone=PhoneNumberSchema(phone_number="70123456789"),
+        age=1,
+        monthly_income=1,
+        employment_type=EmploymentType.FREELANCE,
+        has_property=True,
+    )
+
+
+def test_product_validation_succesful():
+    ProductSchema(
+        id=0,
+        name="PrimeCredit",
+        max_amount=150000,
+        interest_rate_daily=Decimal("1.2"),
+        term_days=120,
+    )
+
+
+@pytest.mark.parametrize(
+    "term_days, expected",
+    (
+        pytest.param(-1, ValueError, id="negative"),
+        pytest.param(0, ValueError, id="zero"),
+    ),
+)
+def test_history_term_days_validation_error(term_days, expected):
+    with pytest.raises(expected):
+        ProductSchema(
+            id=0,
+            name="PrimeCredit",
+            max_amount=150000,
+            interest_rate_daily=Decimal("1.2"),
+            term_days=term_days,
+        )
+
+
+@pytest.mark.parametrize(
+    "amount, expected",
+    (
+        pytest.param(-1, ValueError, id="negative"),
+        pytest.param(0, ValueError, id="zero"),
+    ),
+)
+def test_history_amount_validation_error(amount, expected):
+    with pytest.raises(expected):
+        ProductSchema(
+            id=0,
+            name="PrimeCredit",
+            max_amount=amount,
+            interest_rate_daily=Decimal("1.2"),
+            term_days=120,
+        )

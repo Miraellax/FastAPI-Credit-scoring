@@ -3,13 +3,12 @@ from fastapi.testclient import TestClient
 from datetime import date
 
 from app.service import app
+from app.api.scoring.schema import Settings, EmploymentType, ProductStatuses
+from app.api.scoring.schema import UserDataCreate as UserDataCreateSchema
+from app.api.scoring.schema import PhoneNumber as PhoneNumberSchema
+from app.api.scoring.schema import HistoryCreate as HistoryCreateSchema
 from app.api.scoring.models import Client, History, Product
 
-
-
-@pytest.fixture(scope="function")
-def mock_pioneer_client_db():
-    return []
 
 @pytest.fixture(scope="function")
 def mock_repeater_client_db():
@@ -142,6 +141,62 @@ def mock_repeater_product_db():
     ]
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
+def get_mock_settings():
+    return Settings(base_url="", timeout=0, retries_max_attempts=0, retries_delay=0)
+
+
+@pytest.fixture(scope="module")
+def get_mock_user_data_create():
+    return UserDataCreateSchema(
+        age=20,
+        monthly_income=1000,
+        employment_type=EmploymentType.FREELANCE,
+        has_property=True,
+        phone=PhoneNumberSchema(phone_number="70123456789"),
+    )
+
+
+@pytest.fixture(scope="module")
+def get_mock_history_create():
+    return HistoryCreateSchema(
+        loan_id="loan_0_0",
+        status=ProductStatuses.OPEN,
+        close_date=None,
+        issue_date=date(2026, 10, 10),
+        owner_id=0,
+        term_days=120,
+        product_name="PrimeCredit",
+        amount=100000
+    )
+
+
+@pytest.fixture(scope="module")
+def mock_get_user_data_response():
+    return {
+        "client": {
+            "age": 20,
+            "monthly_income": 100,
+            "employment_type": "Full_time",
+            "has_property": True,
+            "phone": {"phone_number": "70000000000"},
+            "id": 0,
+        },
+        "history": [
+            {
+                "loan_id": "string",
+                "status": True,
+                "close_date": None,
+                "owner_id": 0,
+                "product_name": "string",
+                "amount": 100,
+                "issue_date": "2026-10-15",
+                "term_days": 100,
+            }
+        ],
+    }
+
+
+@pytest.fixture(scope="module")
 def test_client():
     return TestClient(app)

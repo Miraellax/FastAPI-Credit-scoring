@@ -1,9 +1,9 @@
 import abc
 import datetime
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import timedelta
-from typing import Annotated, override
+from typing import Annotated, Any, override
 
 import yaml
 from fastapi import Depends, HTTPException, status
@@ -11,8 +11,15 @@ from requests import Session
 from requests.adapters import HTTPAdapter
 from urllib3 import Retry
 
+from ...kafka_producer import KafkaProducer, get_kafka_config
 from .dao import get_client_data_by_number, post_client_and_history, post_history
-from .schema import EmploymentType, ProductStatuses, ScoringDecisionType, Settings
+from .schema import (
+    EmploymentType,
+    KafkaSettings,
+    ProductStatuses,
+    ScoringDecisionType,
+    Settings,
+)
 from .schema import History as HistorySchema
 from .schema import HistoryCreate as HistoryCreateSchema
 from .schema import PhoneNumber as PhoneNumberSchema
@@ -189,13 +196,16 @@ def get_get_score_product_pioneer() -> Callable[
 
 
 def get_pioneer_decision_resolver(
-    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
-    user_data_session: Annotated[Session, Depends(get_user_data_session)],
-) -> Callable[[ProductSchema | None, UserDataCreateSchema, str], ScoringDecisionType]:
-    def pioneer_decision_resolver(
+    kafka_config: Annotated[KafkaSettings, Depends(get_kafka_config)],
+) -> Callable[
+    [ProductSchema | None, UserDataCreateSchema, str, KafkaProducer],
+    Coroutine[Any, Any, ScoringDecisionType],
+]:
+    async def pioneer_decision_resolver(
         product: ProductSchema | None,
         client_data: UserDataCreateSchema,
         endpoint_data: str,
+        kafka_producer: KafkaProducer,
     ) -> ScoringDecisionType:
         if product is not None:
             # owner_id определяется при загрузке клиента в БД
@@ -214,16 +224,22 @@ def get_pioneer_decision_resolver(
                 close_date=None,
             )
             # Сохранение клиента и продукта при успешно выбранном продукте
-            response_code = post_client_and_history(
+            response_code = await post_client_and_history(
                 client=client_data,
                 history=history,
-                settings=user_data_settings,
-                session=user_data_session,
                 endpoint_data=endpoint_data,
+                kafka_producer=kafka_producer,
+                kafka_config=kafka_config,
             )
-            if response_code != status.HTTP_201_CREATED:
+            if (
+                response_code != status.HTTP_201_CREATED
+                and response_code != status.HTTP_200_OK
+            ):
                 status_code = status.HTTP_502_BAD_GATEWAY
-                msg = "Не удалось сохранить данные клиента"
+                msg = (
+                    "Не удалось сохранить данные клиента, "
+                    + f"response_code={response_code}"
+                )
 
                 logger.error(
                     f"{endpoint_data} phone_number={client_data.phone.phone_number} "
@@ -253,8 +269,23 @@ def get_check_client_is_pioneer(
             session=user_data_session,
             endpoint_data=endpoint_data,
         )
+        if response_code == status.HTTP_404_NOT_FOUND:
+            return True
+        if response_code == status.HTTP_200_OK:
+            return False
 
-        return response_code == status.HTTP_404_NOT_FOUND
+        msg = (
+            "Произошла ошибка при получении данных клиента, "
+            + f"response_code={response_code}"
+        )
+        logger.error(
+            f"{endpoint_data} phone_number={phone_number.phone_number} "
+            + f"status={response_code} msg={msg}"
+        )
+        raise HTTPException(
+            status_code=response_code,
+            detail=msg,
+        )
 
     return check_client_is_pioneer
 
@@ -360,14 +391,17 @@ def get_get_score_product_repeater() -> Callable[
 
 
 def get_repeater_decision_resolver(
-    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
-    user_data_session: Annotated[Session, Depends(get_user_data_session)],
-) -> Callable[[ProductSchema | None, int, PhoneNumberSchema, str], ScoringDecisionType]:
-    def repeater_decision_resolver(
+    kafka_config: Annotated[KafkaSettings, Depends(get_kafka_config)],
+) -> Callable[
+    [ProductSchema | None, int, PhoneNumberSchema, str, KafkaProducer],
+    Coroutine[Any, Any, ScoringDecisionType],
+]:
+    async def repeater_decision_resolver(
         product: ProductSchema | None,
         client_id: int,
         phone_number: PhoneNumberSchema,
         endpoint_data: str,
+        kafka_producer: KafkaProducer,
     ) -> ScoringDecisionType:
         if product is not None:
             # Сохранение продукта в историю при успешно выбранном продукте
@@ -385,16 +419,22 @@ def get_repeater_decision_resolver(
                 status=ProductStatuses.OPEN,
                 close_date=None,
             )
-            response_code = post_history(
+            response_code = await post_history(
                 phone_number=phone_number,
                 history=history,
-                settings=user_data_settings,
-                session=user_data_session,
+                kafka_producer=kafka_producer,
+                kafka_config=kafka_config,
                 endpoint_data=endpoint_data,
             )
-            if response_code != status.HTTP_201_CREATED:
+            if (
+                response_code != status.HTTP_201_CREATED
+                and response_code != status.HTTP_200_OK
+            ):
                 status_code = status.HTTP_502_BAD_GATEWAY
-                msg = "Не удалось сохранить данные клиента"
+                msg = (
+                    "Не удалось сохранить данные клиента, "
+                    + f"response_code={response_code}"
+                )
 
                 logger.error(
                     f"{endpoint_data} phone_number={phone_number.phone_number} "

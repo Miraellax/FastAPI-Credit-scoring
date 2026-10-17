@@ -3,6 +3,13 @@ from decimal import Decimal
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic_settings import BaseSettings
+
+
+class KafkaSettings(BaseSettings):
+    kafka_bootstrap_server: str
+    kafka_topics: dict[str, str]
+    kafka_consumer_group: str
 
 
 class EmploymentType(Enum):

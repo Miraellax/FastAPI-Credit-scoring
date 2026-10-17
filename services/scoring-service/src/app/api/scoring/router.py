@@ -1,9 +1,10 @@
 import logging
-from collections.abc import Callable
-from typing import Annotated
+from collections.abc import Callable, Coroutine
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from ...kafka_producer import KafkaProducer
 from .schema import (
     ClientScoringResult,
     PioneerClientScoringRequest,
@@ -34,6 +35,7 @@ router = APIRouter(prefix="/api/scoring", tags=["Scoring"])
 
 @router.post("/pioneer", response_model=ClientScoringResult)
 async def post_get_pioneer_client_scoring(
+    request: Request,
     client_scoring_data: PioneerClientScoringRequest,
     scoring_rule_pioneer: Annotated[ScoringRule, Depends(get_pioneer_scoring_rule)],
     get_score_product_pioneer: Annotated[
@@ -42,7 +44,8 @@ async def post_get_pioneer_client_scoring(
     ],
     pioneer_decision_resolver: Annotated[
         Callable[
-            [ProductSchema | None, UserDataCreateSchema, str], ScoringDecisionType
+            [ProductSchema | None, UserDataCreateSchema, str, KafkaProducer],
+            Coroutine[Any, Any, ScoringDecisionType],
         ],
         Depends(get_pioneer_decision_resolver),
     ],
@@ -79,8 +82,11 @@ async def post_get_pioneer_client_scoring(
     # Выбор продукта из списка на основе оценки
     product = get_score_product_pioneer(client_scoring_data.products, score)
     # Определение решения и сохранение клиента в базу при успехе
-    decision = pioneer_decision_resolver(
-        product, client_scoring_data.user_data, endpoint_data
+    decision = await pioneer_decision_resolver(
+        product,
+        client_scoring_data.user_data,
+        endpoint_data,
+        request.app.state.kafka_producer,
     )
 
     result = ClientScoringResult(decision=decision, product=product)
@@ -90,6 +96,7 @@ async def post_get_pioneer_client_scoring(
 
 @router.post("/repeater", response_model=ClientScoringResult)
 async def post_get_repeater_client_scoring(
+    request: Request,
     client_scoring_data: RepeaterClientScoringRequest,
     get_client_data_by_number: Annotated[
         Callable[[PhoneNumberSchema, str], tuple[UserDataSchema, list[HistorySchema]]],
@@ -104,7 +111,8 @@ async def post_get_repeater_client_scoring(
     ],
     repeater_decision_resolver: Annotated[
         Callable[
-            [ProductSchema | None, int, PhoneNumberSchema, str], ScoringDecisionType
+            [ProductSchema | None, int, PhoneNumberSchema, str, KafkaProducer],
+            Coroutine[Any, Any, ScoringDecisionType],
         ],
         Depends(get_repeater_decision_resolver),
     ],
@@ -123,8 +131,12 @@ async def post_get_repeater_client_scoring(
         client_scoring_data.products, score, client_history
     )
     # Определение решения и сохранение выбранного продукта в базу при успехе
-    decision = repeater_decision_resolver(
-        product, client_profile.id, client_scoring_data.phone_number, endpoint_data
+    decision = await repeater_decision_resolver(
+        product,
+        client_profile.id,
+        client_scoring_data.phone_number,
+        endpoint_data,
+        request.app.state.kafka_producer,
     )
 
     result = ClientScoringResult(decision=decision, product=product)

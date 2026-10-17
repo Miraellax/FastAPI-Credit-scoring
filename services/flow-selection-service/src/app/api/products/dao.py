@@ -1,4 +1,3 @@
-import json
 import logging
 
 from fastapi import status
@@ -53,7 +52,9 @@ def post_client(
 
     try:
         response = session.put(
-            url=address, json=json.dumps(body), timeout=settings.timeout
+            url=address,
+            json=body,
+            timeout=settings.timeout,
         )
         return response.status_code
     except RetryError:

@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from datetime import date
 
 from app.service import app
-from app.api.scoring.schema import Settings, EmploymentType, ProductStatuses
+from app.api.scoring.schema import Settings, EmploymentType, ProductStatuses, KafkaSettings
 from app.api.scoring.schema import UserDataCreate as UserDataCreateSchema
 from app.api.scoring.schema import PhoneNumber as PhoneNumberSchema
 from app.api.scoring.schema import HistoryCreate as HistoryCreateSchema
@@ -144,6 +144,11 @@ def mock_repeater_product_db():
 @pytest.fixture(scope="module")
 def get_mock_settings():
     return Settings(base_url="", timeout=0, retries_max_attempts=0, retries_delay=0)
+
+
+@pytest.fixture(scope="module")
+def get_mock_kafka_settings():
+    return KafkaSettings(kafka_bootstrap_server="", kafka_topics={"scoring_results": "scoring_results"})
 
 
 @pytest.fixture(scope="module")

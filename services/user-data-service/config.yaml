@@ -1,6 +1,12 @@
 data_service:
-  base_url: "http://127.0.0.1:8002"
+  base_url: "http://user-data-service:8002"
   timeout: 5
   retries:
     max_attempts: 2
     delay: 1
+
+kafka:
+  bootstrap_server: "kafka:29092"
+  consumer_group: "user_data_service"
+  topics:
+    scoring_results: "scoring_results"

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from .api.products.router import router as router_products
 
 logging.basicConfig(
-    level=logging.ERROR,
+    level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
     handlers=[
         logging.FileHandler("log.log", encoding="utf-8"),

@@ -102,6 +102,7 @@ async def put_user_data(
     ],
 ) -> None:
     endpoint_data = "PUT /api/user-data/"
+    logger.info(f"{endpoint_data} phone_number={body.phone} " + f"bod={body}")
 
     # Проверка существования клиента в БД по номеру телефона
     client = get_client_by_number(body.phone)

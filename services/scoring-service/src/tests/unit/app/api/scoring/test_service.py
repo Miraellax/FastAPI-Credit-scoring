@@ -292,7 +292,7 @@ def test_get_pioneer_score_product_all_products_rejected(score, mock_pioneer_pro
 
     assert result is None
 
-
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "product, expected",
     (
@@ -310,8 +310,8 @@ def test_get_pioneer_score_product_all_products_rejected(score, mock_pioneer_pro
         pytest.param(None, ScoringDecisionType.REJECTED, id="rejected"),
     ),
 )
-def test_get_pioneer_decision_resolver(product, expected, get_mock_settings, monkeypatch):
-    def mock_post_client_and_history(*args, **kwargs):
+async def test_get_pioneer_decision_resolver(product, expected, get_mock_kafka_settings, monkeypatch):
+    async def mock_post_client_and_history(*args, **kwargs):
         return 201
     monkeypatch.setattr(app.api.scoring.service, "post_client_and_history", mock_post_client_and_history)
 
@@ -322,12 +322,12 @@ def test_get_pioneer_decision_resolver(product, expected, get_mock_settings, mon
         employment_type=EmploymentType.UNEMPLOYED,
         has_property=True,
     )
-    pioneer_decision_resolver = get_pioneer_decision_resolver(user_data_settings=get_mock_settings,
-                                                              user_data_session=None)
+    pioneer_decision_resolver = get_pioneer_decision_resolver(kafka_config=get_mock_kafka_settings)
 
-    result = pioneer_decision_resolver(product=product,
-                                       client_data=client_data,
-                                       endpoint_data=None)
+    result = await pioneer_decision_resolver(product=product,
+                                             client_data=client_data,
+                                             endpoint_data=None,
+                                             kafka_producer=None)
 
     assert result is expected
 
@@ -528,7 +528,7 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
 
     assert result is None
 
-
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "product, expected",
     (
@@ -546,17 +546,18 @@ def test_get_repeater_score_product_all_products_rejected(score, client_id, mock
         pytest.param(None, ScoringDecisionType.REJECTED, id="rejected"),
     ),
 )
-def test_get_repeater_decision_resolver(product, expected, get_mock_settings, monkeypatch):
-    def mock_post_history(*args, **kwargs):
+async def test_get_repeater_decision_resolver(product, expected, get_mock_kafka_settings, monkeypatch):
+    async def mock_post_history(*args, **kwargs):
         return 201
     monkeypatch.setattr(app.api.scoring.service, "post_history", mock_post_history)
 
-    repeater_decision_resolver = get_repeater_decision_resolver(user_data_settings=get_mock_settings,
-                                                                user_data_session=None)
 
-    result = repeater_decision_resolver(product=product,
-                                        client_id=0,
-                                        phone_number=PhoneNumberSchema(phone_number="70123456789"),
-                                        endpoint_data=None)
+    repeater_decision_resolver = get_repeater_decision_resolver(kafka_config=get_mock_kafka_settings)
+
+    result = await repeater_decision_resolver(product=product,
+                                              client_id=0,
+                                              phone_number=PhoneNumberSchema(phone_number="70123456789"),
+                                              endpoint_data=None,
+                                              kafka_producer=None)
 
     assert result is expected

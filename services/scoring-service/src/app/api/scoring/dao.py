@@ -1,28 +1,27 @@
-import json
 import logging
 
 from fastapi import status
 from requests import Session
 from requests.exceptions import RetryError
 
+from ...kafka_producer import KafkaProducer
 from .schema import History as HistorySchema
 from .schema import HistoryCreate as HistoryCreateSchema
+from .schema import KafkaSettings, Settings
 from .schema import PhoneNumber as PhoneNumberSchema
-from .schema import Settings
 from .schema import UserData as UserDataSchema
 from .schema import UserDataCreate as UserDataCreateSchema
 
 logger = logging.getLogger(__name__)
 
 
-def post_client_and_history(
+async def post_client_and_history(
     client: UserDataCreateSchema,
     history: HistoryCreateSchema,
-    settings: Settings,
-    session: Session,
+    kafka_producer: KafkaProducer,
+    kafka_config: KafkaSettings,
     endpoint_data: str,
 ) -> int:
-    address = settings.base_url + "/api/user-data"
     body = {
         "phone": {"phone_number": client.phone.phone_number},
         "profile": {
@@ -49,32 +48,32 @@ def post_client_and_history(
     }
 
     try:
-        response = session.put(
-            url=address, json=json.dumps(body), timeout=settings.timeout
+        await kafka_producer.send(
+            topic=kafka_config.kafka_topics["scoring_results"], message=body
         )
-        return response.status_code
-    except RetryError:
-        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return status.HTTP_201_CREATED
+    except Exception as err:
+        # Возвращаем OK не смотря на ошибку отправки
+        status_code = status.HTTP_200_OK
         msg = (
-            "Не удалось получить данные пользователя - произошла ошибка "
-            + "при подключении к серверу данных"
+            "Не удалось отправить данные пользователя - произошла ошибка "
+            + f"при подключении к Kafka: {err}"
         )
 
         logger.error(
             f"{endpoint_data} phone_number={client.phone.phone_number} "
             + f"status={status_code} msg={msg}"
         )
-    return status_code
+        return status_code
 
 
-def post_history(
+async def post_history(
     phone_number: PhoneNumberSchema,
     history: HistoryCreateSchema,
-    settings: Settings,
-    session: Session,
+    kafka_producer: KafkaProducer,
+    kafka_config: KafkaSettings,
     endpoint_data: str,
 ) -> int:
-    address = settings.base_url + "/api/user-data"
     body = {
         "phone": {"phone_number": phone_number.phone_number},
         "loan_entry": {
@@ -93,15 +92,16 @@ def post_history(
     }
 
     try:
-        response = session.put(
-            url=address, json=json.dumps(body), timeout=settings.timeout
+        await kafka_producer.send(
+            topic=kafka_config.kafka_topics["scoring_results"], message=body
         )
-        return response.status_code
-    except RetryError:
-        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return status.HTTP_201_CREATED
+    except Exception as err:
+        # Возвращаем OK не смотря на ошибку отправки
+        status_code = status.HTTP_200_OK
         msg = (
-            "Не удалось получить данные пользователя - произошла ошибка "
-            + "при подключении к серверу данных"
+            "Не удалось отправить данные пользователя - произошла ошибка "
+            + f"при подключении к серверу данных: {err}"
         )
 
         logger.error(

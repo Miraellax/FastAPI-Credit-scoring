@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     retries_delay: int
 
 
+class KafkaSettings(BaseSettings):
+    kafka_bootstrap_server: str
+    kafka_topics: dict[str, str]
+
+
 class ProductBase(BaseModel):
     name: str
     max_amount: int  # в копейках

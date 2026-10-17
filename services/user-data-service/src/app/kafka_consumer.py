@@ -90,7 +90,7 @@ class KafkaConsumer:
                         # Проверка не существования истории в БД (только создаем новые)
                         existing_history = get_history_by_id(
                             db=self.db_histories_connection,
-                            loan_id=body.loan_entry.loan_id
+                            loan_id=body.loan_entry.loan_id,
                         )
                         if existing_history is None:
                             # Создание кредитной истории

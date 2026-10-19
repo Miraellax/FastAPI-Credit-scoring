@@ -97,6 +97,12 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
     networks:
       - homework
 

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from enum import Enum
@@ -140,7 +141,7 @@ class History(HistoryBase):
 
 class GetUserDataResult(BaseModel):
     client: UserData
-    history: list[History]
+    history: Sequence[History]
 
 
 class PutUserDataRequest(BaseModel):

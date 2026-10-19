@@ -18,64 +18,131 @@ from app.api.user_data.service import (
     get_update_loan_close_date,
     get_update_profile_data_by_phone_number,
 )
+import app.api.user_data.service as app_service
 
+@pytest.mark.asyncio
+async def test_get_get_client_by_number_successful(monkeypatch):
+    async def mock_get_client_data_by_number(*args, **kwargs):
+        return UserDataSchema(
+            id=1,
+            age=10,
+            monthly_income=100,
+            employment_type=EmploymentType("Freelance"),
+            has_property=True,
+            phone=PhoneNumberSchema(phone_number="70000000000")
+        )
+    monkeypatch.setattr(app_service, "get_client_data_by_number", mock_get_client_data_by_number)
 
-def test_get_get_client_by_number_successful(mock_client_db):
     phone_number = PhoneNumberSchema(phone_number="70000000000")
-    get_client_number = get_get_client_by_number(mock_client_db)
+    get_client_number = get_get_client_by_number(None)
 
-    result = get_client_number(phone_number)
+    result = await get_client_number(phone_number)
 
     assert isinstance(result, UserDataSchema)
 
 
-def test_get_get_client_by_number_not_found(mock_client_db):
-    phone_number = PhoneNumberSchema(phone_number="79900000000")
-    get_client_number = get_get_client_by_number(mock_client_db)
+@pytest.mark.asyncio
+async def test_get_get_client_by_number_not_found(monkeypatch):
+    async def mock_get_client_data_by_number(*args, **kwargs):
+        return None
+    monkeypatch.setattr(app_service, "get_client_data_by_number", mock_get_client_data_by_number)
 
-    result = get_client_number(phone_number)
+    phone_number = PhoneNumberSchema(phone_number="70000000000")
+    get_client_number = get_get_client_by_number(None)
+
+    result = await get_client_number(phone_number)
 
     assert result is None
 
 
-def test_get_get_client_history_successful(mock_history_db):
-    client_id = 0
-    get_client_history = get_get_client_history(mock_history_db)
+@pytest.mark.asyncio
+async def test_get_get_client_history_successful(monkeypatch):
+    async def mock_get_history_by_owner_id(*args, **kwargs):
+        return [HistorySchema(
+            loan_id="loan_0_0",
+            status=ProductStatuses.OPEN,
+            close_date=None,
+            issue_date=date(2026, 10, 10),
+            term_days=10,
+            amount=1000,
+            product_name="PrimeCredit",
+            owner_id=0
+        )]
+    monkeypatch.setattr(app_service, "get_history_by_owner_id", mock_get_history_by_owner_id)
 
-    result = get_client_history(client_id)
+    client_id = 0
+    get_client_history = get_get_client_history(None)
+
+    result = await get_client_history(client_id)
 
     assert isinstance(result[0], HistorySchema)
     assert len(result) == 1
 
 
-def test_get_get_client_history_not_found(mock_history_db):
-    client_id = 3
-    get_client_history = get_get_client_history(mock_history_db)
+@pytest.mark.asyncio
+async def test_get_get_client_history_not_found(monkeypatch):
+    async def mock_get_history_by_owner_id(*args, **kwargs):
+        return []
+    monkeypatch.setattr(app_service, "get_history_by_owner_id", mock_get_history_by_owner_id)
 
-    result = get_client_history(client_id)
+    client_id = 3
+    get_client_history = get_get_client_history(None)
+
+    result = await get_client_history(client_id)
 
     assert len(result) == 0
 
 
-def test_get_get_history_by_loan_id_successful(mock_history_db):
-    loan_id = "loan_70000000000_20260927000000"
-    get_history_by_loan_id = get_get_history_by_loan_id(mock_history_db)
+@pytest.mark.asyncio
+async def test_get_get_history_by_loan_id_successful(monkeypatch):
+    async def mock_get_history_by_id(*args, **kwargs):
+        return HistorySchema(
+            loan_id="loan_0_0",
+            status=ProductStatuses.OPEN,
+            close_date=None,
+            issue_date=date(2026, 10, 10),
+            term_days=10,
+            amount=1000,
+            product_name="PrimeCredit",
+            owner_id=0
+        )
+    monkeypatch.setattr(app_service, "get_history_by_id", mock_get_history_by_id)
 
-    result = get_history_by_loan_id(loan_id)
+    loan_id = "loan_70000000000_20260927000000"
+    get_history_by_loan_id = get_get_history_by_loan_id(None)
+
+    result = await get_history_by_loan_id(loan_id)
 
     assert isinstance(result, HistorySchema)
 
 
-def test_get_get_history_by_loan_id_not_found(mock_history_db):
-    loan_id = "loan_not_found"
-    get_history_by_loan_id = get_get_history_by_loan_id(mock_history_db)
+@pytest.mark.asyncio
+async def test_get_get_history_by_loan_id_not_found(monkeypatch):
+    async def mock_get_history_by_id(*args, **kwargs):
+        return None
+    monkeypatch.setattr(app_service, "get_history_by_id", mock_get_history_by_id)
 
-    result = get_history_by_loan_id(loan_id)
+    loan_id = "loan_not_found"
+    get_history_by_loan_id = get_get_history_by_loan_id(None)
+
+    result = await get_history_by_loan_id(loan_id)
 
     assert result is None
 
 
-def test_get_post_profile_data_successful(mock_client_db):
+@pytest.mark.asyncio
+async def test_get_post_profile_data_successful(monkeypatch):
+    async def mock_post_client(*args, **kwargs):
+        return UserDataSchema(
+            id=1,
+            age=20,
+            monthly_income=1000,
+            employment_type=EmploymentType("Freelance"),
+            has_property=True,
+            phone=PhoneNumberSchema(phone_number="71000000000")
+        )
+    monkeypatch.setattr(app_service, "post_client", mock_post_client)
+
     client = UserDataEditableSchema(
         age=20,
         monthly_income=1000,
@@ -83,14 +150,19 @@ def test_get_post_profile_data_successful(mock_client_db):
         has_property=True,
     )
     phone_number = PhoneNumberSchema(phone_number="71000000000")
-    post_profile_data = get_post_profile_data(mock_client_db)
+    post_profile_data = get_post_profile_data(None)
 
-    result = post_profile_data(client, phone_number)
+    result = await post_profile_data(client, phone_number)
 
     assert isinstance(result, UserDataSchema)
 
 
-def test_get_post_profile_data_duplicate_phone_number(mock_client_db):
+@pytest.mark.asyncio
+async def test_get_post_profile_data_duplicate_phone_number(monkeypatch):
+    async def mock_post_client(*args, **kwargs):
+        raise KeyError
+    monkeypatch.setattr(app_service, "post_client", mock_post_client)
+
     client = UserDataEditableSchema(
         age=20,
         monthly_income=1000,
@@ -98,14 +170,28 @@ def test_get_post_profile_data_duplicate_phone_number(mock_client_db):
         has_property=True,
     )
     phone_number = PhoneNumberSchema(phone_number="71000000000")
-    post_profile_data = get_post_profile_data(mock_client_db)
+    post_profile_data = get_post_profile_data(None)
 
     with pytest.raises(KeyError):
-        post_profile_data(client, phone_number)
-        post_profile_data(client, phone_number)
+        await post_profile_data(client, phone_number)
+        await post_profile_data(client, phone_number)
 
 
-def test_get_post_history_data_successful(mock_history_db):
+@pytest.mark.asyncio
+async def test_get_post_history_data_successful(monkeypatch):
+    async def mock_post_history(*args, **kwargs):
+        return HistorySchema(
+            loan_id="loan_70000000000_20261010000000",
+            status=ProductStatuses.OPEN,
+            close_date=None,
+            issue_date=date(2026, 10, 10),
+            term_days=120,
+            amount=1000,
+            product_name="PrimeCredit",
+            owner_id=0
+        )
+    monkeypatch.setattr(app_service, "post_history", mock_post_history)
+
     history = HistorySchema(
         product_name="PrimeCredit",
         amount=1000,
@@ -117,14 +203,19 @@ def test_get_post_history_data_successful(mock_history_db):
         owner_id=0,
     )
     owner_id = 0
-    post_history_data = get_post_history_data(mock_history_db)
+    post_history_data = get_post_history_data(None)
 
-    result = post_history_data(owner_id, history)
+    result = await post_history_data(owner_id, history)
 
     assert isinstance(result, HistorySchema)
 
 
-def test_get_post_history_data_duplicate_loan_id(mock_history_db):
+@pytest.mark.asyncio
+async def test_get_post_history_data_duplicate_loan_id(monkeypatch):
+    async def mock_post_history(*args, **kwargs):
+        raise KeyError
+    monkeypatch.setattr(app_service, "post_history", mock_post_history)
+
     history = HistorySchema(
         product_name="PrimeCredit",
         amount=1000,
@@ -136,14 +227,36 @@ def test_get_post_history_data_duplicate_loan_id(mock_history_db):
         owner_id=0,
     )
     owner_id = 0
-    post_history_data = get_post_history_data(mock_history_db)
+    post_history_data = get_post_history_data(None)
 
     with pytest.raises(KeyError):
-        post_history_data(owner_id, history)
-        post_history_data(owner_id, history)
+        await post_history_data(owner_id, history)
+        await post_history_data(owner_id, history)
 
 
-def test_get_update_profile_data_by_phone_number_successful(mock_client_db):
+@pytest.mark.asyncio
+async def test_get_update_profile_data_by_phone_number_successful(monkeypatch):
+    async def mock_get_client_data_by_number(*args, **kwargs):
+        return UserDataSchema(
+            id=1,
+            age=10,
+            monthly_income=1000,
+            employment_type=EmploymentType("Freelance"),
+            has_property=True,
+            phone=PhoneNumberSchema(phone_number="71000000000")
+        )
+    async def mock_update_client(*args, **kwargs):
+        return UserDataSchema(
+            id=1,
+            age=20,
+            monthly_income=1000,
+            employment_type=EmploymentType("Freelance"),
+            has_property=True,
+            phone=PhoneNumberSchema(phone_number="71000000000")
+        )
+    monkeypatch.setattr(app_service, "get_client_data_by_number", mock_get_client_data_by_number)
+    monkeypatch.setattr(app_service, "update_client", mock_update_client)
+
     client = UserDataEditableSchema(
         age=20,
         monthly_income=1000,
@@ -151,16 +264,21 @@ def test_get_update_profile_data_by_phone_number_successful(mock_client_db):
         has_property=True,
     )
     phone_number = PhoneNumberSchema(phone_number="70000000000")
-    update_profile_data_by_phone_number = get_update_profile_data_by_phone_number(
-        mock_client_db
-    )
+    update_profile_data_by_phone_number = get_update_profile_data_by_phone_number(None)
 
-    result = update_profile_data_by_phone_number(client, phone_number)
+    result = await update_profile_data_by_phone_number(client, phone_number)
 
     assert isinstance(result, UserDataSchema)
 
 
-def test_get_update_profile_data_by_phone_number_not_found(mock_client_db):
+@pytest.mark.asyncio
+async def test_get_update_profile_data_by_phone_number_not_found(monkeypatch):
+    async def mock_get_client_data_by_number(*args, **kwargs):
+        return None
+    async def mock_update_client(*args, **kwargs):
+        return None
+    monkeypatch.setattr(app_service, "get_client_data_by_number", mock_get_client_data_by_number)
+    monkeypatch.setattr(app_service, "update_client", mock_update_client)
     client = UserDataEditableSchema(
         age=20,
         monthly_income=1000,
@@ -168,28 +286,45 @@ def test_get_update_profile_data_by_phone_number_not_found(mock_client_db):
         has_property=True,
     )
     phone_number = PhoneNumberSchema(phone_number="79000000000")
-    update_profile_data_by_phone_number = get_update_profile_data_by_phone_number(
-        mock_client_db
-    )
+    update_profile_data_by_phone_number = get_update_profile_data_by_phone_number(None)
 
     with pytest.raises(KeyError):
-        update_profile_data_by_phone_number(client, phone_number)
+        await update_profile_data_by_phone_number(client, phone_number)
 
 
-def test_get_update_loan_close_date_successful(mock_history_db):
+@pytest.mark.asyncio
+async def test_get_update_loan_close_date_successful(monkeypatch):
+    async def mock_update_history_close(*args, **kwargs):
+        return HistorySchema(
+            loan_id="loan_70000000000_20261010000000",
+            status=ProductStatuses.OPEN,
+            close_date=None,
+            issue_date=date(2026, 10, 10),
+            term_days=120,
+            amount=1000,
+            product_name="PrimeCredit",
+            owner_id=0
+        )
+    monkeypatch.setattr(app_service, "update_history_close", mock_update_history_close)
+
     close_date = date(2027, 9, 10)
     loan_id = "loan_70000000000_20260927000000"
-    update_loan_close_date = get_update_loan_close_date(mock_history_db)
+    update_loan_close_date = get_update_loan_close_date(None)
 
-    result = update_loan_close_date(loan_id, close_date)
+    result = await update_loan_close_date(loan_id, close_date)
 
     assert isinstance(result, HistorySchema)
 
 
-def test_get_update_loan_close_date_not_found(mock_history_db):
+@pytest.mark.asyncio
+async def test_get_update_loan_close_date_not_found(monkeypatch):
+    async def mock_update_history_close(*args, **kwargs):
+        raise KeyError
+    monkeypatch.setattr(app_service, "update_history_close", mock_update_history_close)
+
     close_date = date(2027, 9, 10)
     loan_id = "loan_not_found"
-    update_loan_close_date = get_update_loan_close_date(mock_history_db)
+    update_loan_close_date = get_update_loan_close_date(monkeypatch)
 
     with pytest.raises(KeyError):
-        update_loan_close_date(loan_id, close_date)
+        await update_loan_close_date(loan_id, close_date)

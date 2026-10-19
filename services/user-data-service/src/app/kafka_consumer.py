@@ -10,7 +10,7 @@ from .api.user_data.dao import get_client_data_by_number, get_history_by_id
 from .api.user_data.schema import History as HistorySchema
 from .api.user_data.schema import KafkaSettings, PutUserDataRequest
 from .api.user_data.service import get_post_history_data, get_post_profile_data
-from .database import get_db_clients_connection, get_db_histories_connection
+from .database import get_db_session
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +33,9 @@ class KafkaConsumer:
             group_id=kafka_config.kafka_consumer_group,
             enable_auto_commit=False,
         )
-        self.db_clients_connection = get_db_clients_connection()
-        self.db_histories_connection = get_db_histories_connection()
-        self.post_profile_data = get_post_profile_data(self.db_clients_connection)
-        self.post_history_data = get_post_history_data(self.db_histories_connection)
+        self.db_session = get_db_session()
+        self.post_profile_data = get_post_profile_data(self.db_session)
+        self.post_history_data = get_post_history_data(self.db_session)
         self.version = 1
 
     async def start(self) -> None:
@@ -70,14 +69,16 @@ class KafkaConsumer:
                 try:
                     body = PutUserDataRequest.model_validate(body)
                     # Проверка существования клиента в БД по номеру телефона
-                    existing_client = get_client_data_by_number(
-                        db=self.db_clients_connection, phone_number=body.phone
+                    existing_client = await get_client_data_by_number(
+                        db=self.db_session, phone_number=body.phone
                     )
                     new_client = None
 
                     if body.profile is not None and existing_client is None:
                         # Создание профиля клиента
-                        new_client = self.post_profile_data(body.profile, body.phone)
+                        new_client = await self.post_profile_data(
+                            body.profile, body.phone
+                        )
                         logger.info(
                             f"key={message.key}, "
                             + f"topic={message.topic}, Создан клиент: "
@@ -88,14 +89,14 @@ class KafkaConsumer:
                     if body.loan_entry is not None:
                         loan_entry = HistorySchema.model_validate(body.loan_entry)
                         # Проверка не существования истории в БД (только создаем новые)
-                        existing_history = get_history_by_id(
-                            db=self.db_histories_connection,
+                        existing_history = await get_history_by_id(
+                            db=self.db_session,
                             loan_id=body.loan_entry.loan_id,
                         )
                         if existing_history is None:
                             # Создание кредитной истории
                             if new_client is not None:
-                                new_history = self.post_history_data(
+                                new_history = await self.post_history_data(
                                     new_client.id, loan_entry
                                 )
                                 logger.info(
@@ -105,7 +106,7 @@ class KafkaConsumer:
                                     + f"loan_id={new_history.loan_id}"
                                 )
                             elif existing_client is not None:
-                                new_history = self.post_history_data(
+                                new_history = await self.post_history_data(
                                     existing_client.id, loan_entry
                                 )
                                 logger.info(
@@ -132,4 +133,5 @@ class KafkaConsumer:
                 )
 
     async def stop(self) -> None:
+        await self.db_session.close()
         await self._consumer.stop()

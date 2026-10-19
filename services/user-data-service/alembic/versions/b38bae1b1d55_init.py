@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from alembic import op
-from src.app.api.user_data.models import PGEmploymentType
+from src.app.api.user_data.models import EmploymentType
 
 # revision identifiers, used by Alembic.
 revision: str = "b38bae1b1d55"
@@ -95,9 +95,9 @@ def upgrade() -> None:
     # ### end Alembic commands ###
     # Добавление словарных данных
     employment_types = [
-        PGEmploymentType(employment_type="unemployed"),
-        PGEmploymentType(employment_type="freelance"),
-        PGEmploymentType(employment_type="full_time"),
+        EmploymentType(employment_type="Unemployed"),
+        EmploymentType(employment_type="Freelance"),
+        EmploymentType(employment_type="Full_time"),
     ]
 
     session = Session(bind=op.get_bind())

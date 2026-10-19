@@ -1,10 +1,11 @@
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine, Sequence
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...database import get_db_clients_connection, get_db_histories_connection
+from ...database import get_db
 from .dao import (
     get_client_data_by_number,
     get_history_by_id,
@@ -14,8 +15,6 @@ from .dao import (
     update_client,
     update_history_close,
 )
-from .models import Client as ClientModel
-from .models import History as HistoryModel
 from .schema import History as HistorySchema
 from .schema import HistoryCreate as HistoryCreateSchema
 from .schema import PhoneNumber as PhoneNumberSchema
@@ -25,36 +24,40 @@ from .schema import UserDataEditable as UserDataEditableSchema
 
 
 def get_get_client_by_number(
-    clients: Annotated[list[ClientModel], Depends(get_db_clients_connection)],
-) -> Callable[[PhoneNumberSchema], UserDataSchema | None]:
-    def get_client_by_number(phone_number: PhoneNumberSchema) -> UserDataSchema | None:
-        return get_client_data_by_number(db=clients, phone_number=phone_number)
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[[PhoneNumberSchema], Coroutine[Any, Any, UserDataSchema | None]]:
+    async def get_client_by_number(
+        phone_number: PhoneNumberSchema,
+    ) -> UserDataSchema | None:
+        return await get_client_data_by_number(db=db, phone_number=phone_number)
 
     return get_client_by_number
 
 
 def get_get_client_history(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[int], list[HistorySchema]]:
-    def get_client_history(client_id: int) -> list[HistorySchema]:
-        return get_history_by_owner_id(db=histories, client_id=client_id)
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[[int], Coroutine[Any, Any, Sequence[HistorySchema]]]:
+    async def get_client_history(client_id: int) -> Sequence[HistorySchema]:
+        return await get_history_by_owner_id(db=db, client_id=client_id)
 
     return get_client_history
 
 
 def get_get_history_by_loan_id(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[str], HistorySchema | None]:
-    def get_history_by_loan_id(loan_id: str) -> HistorySchema | None:
-        return get_history_by_id(db=histories, loan_id=loan_id)
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[[str], Coroutine[Any, Any, HistorySchema | None]]:
+    async def get_history_by_loan_id(loan_id: str) -> HistorySchema | None:
+        return await get_history_by_id(db=db, loan_id=loan_id)
 
     return get_history_by_loan_id
 
 
 def get_post_profile_data(
-    clients: Annotated[list[ClientModel], Depends(get_db_clients_connection)],
-) -> Callable[[UserDataEditableSchema, PhoneNumberSchema], UserDataSchema]:
-    def post_profile_data(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[
+    [UserDataEditableSchema, PhoneNumberSchema], Coroutine[Any, Any, UserDataSchema]
+]:
+    async def post_profile_data(
         profile: UserDataEditableSchema, phone_number: PhoneNumberSchema
     ) -> UserDataSchema:
         client = UserDataCreateSchema(
@@ -64,15 +67,17 @@ def get_post_profile_data(
             has_property=profile.has_property,
             phone=phone_number,
         )
-        return post_client(db=clients, client=client)
+        return await post_client(db=db, client=client)
 
     return post_profile_data
 
 
 def get_post_history_data(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[int, HistorySchema], HistorySchema]:
-    def post_history_data(owner_id: int, loan_data: HistorySchema) -> HistorySchema:
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[[int, HistorySchema], Coroutine[Any, Any, HistorySchema]]:
+    async def post_history_data(
+        owner_id: int, loan_data: HistorySchema
+    ) -> HistorySchema:
         history = HistoryCreateSchema(
             product_name=loan_data.product_name,
             amount=loan_data.amount,
@@ -83,18 +88,21 @@ def get_post_history_data(
             loan_id=loan_data.loan_id,
             owner_id=owner_id,
         )
-        return post_history(db=histories, history=history)
+        return await post_history(db=db, history=history)
 
     return post_history_data
 
 
 def get_update_profile_data_by_phone_number(
-    clients: Annotated[list[ClientModel], Depends(get_db_clients_connection)],
-) -> Callable[[UserDataEditableSchema, PhoneNumberSchema], UserDataSchema | None]:
-    def update_profile_data_by_phone_number(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[
+    [UserDataEditableSchema, PhoneNumberSchema],
+    Coroutine[Any, Any, UserDataSchema | None],
+]:
+    async def update_profile_data_by_phone_number(
         profile: UserDataEditableSchema, phone_number: PhoneNumberSchema
     ) -> UserDataSchema | None:
-        old_client = get_client_data_by_number(db=clients, phone_number=phone_number)
+        old_client = await get_client_data_by_number(db=db, phone_number=phone_number)
         if old_client is None:
             raise KeyError("Профиль клиента для обновления данных не найден")
 
@@ -106,7 +114,7 @@ def get_update_profile_data_by_phone_number(
             has_property=profile.has_property,
             phone=phone_number,
         )
-        result = update_client(db=clients, client=client)
+        result = await update_client(db=db, client=client)
         if result is None:
             raise ValueError("Не удалось обновить данные клиента")
 
@@ -116,11 +124,11 @@ def get_update_profile_data_by_phone_number(
 
 
 def get_update_loan_close_date(
-    histories: Annotated[list[HistoryModel], Depends(get_db_histories_connection)],
-) -> Callable[[str, date], HistorySchema]:
-    def update_loan_close_date(loan_id: str, close_date: date) -> HistorySchema:
-        return update_history_close(
-            db=histories, loan_id=loan_id, close_date=close_date
-        )
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Callable[[str, date], Coroutine[Any, Any, HistorySchema | None]]:
+    async def update_loan_close_date(
+        loan_id: str, close_date: date
+    ) -> HistorySchema | None:
+        return await update_history_close(db=db, loan_id=loan_id, close_date=close_date)
 
     return update_loan_close_date

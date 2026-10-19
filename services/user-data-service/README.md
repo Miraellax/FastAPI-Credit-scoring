@@ -160,6 +160,8 @@ kafka:
 
 ![alt text](docs/post_profile_200_get.PNG)
 
+![alt text](docs/db_client_post_result.PNG)
+
 **Сценарий 2: Добавление новой записи в историю**
 
 Если в запросе присутствует поле `loan_entry` с **новым** `loan_id` (которого еще нет в истории), запись добавляется в список истории.
@@ -188,6 +190,8 @@ kafka:
 ![alt text](docs/post_history_201.PNG)
 
 ![alt text](docs/post_history_201_get.PNG)
+
+![alt text](docs/db_history_post_result.PNG)
 
 Пример неудачного создания истории (пользователь с данным номером не существует в БД):
 

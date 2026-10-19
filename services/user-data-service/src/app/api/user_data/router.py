@@ -1,7 +1,7 @@
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine, Sequence
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import ValidationError
@@ -31,11 +31,12 @@ router = APIRouter(prefix="/api/user-data", tags=["User Data"])
 async def get_user_data(
     phone: str,
     get_client_by_number: Annotated[
-        Callable[[PhoneNumberSchema], UserDataSchema | None],
+        Callable[[PhoneNumberSchema], Coroutine[Any, Any, UserDataSchema | None]],
         Depends(get_get_client_by_number),
     ],
     get_client_history: Annotated[
-        Callable[[int], list[HistorySchema]], Depends(get_get_client_history)
+        Callable[[int], Coroutine[Any, Any, Sequence[HistorySchema]]],
+        Depends(get_get_client_history),
     ],
 ) -> GetUserDataResult:
     endpoint_data = "GET /api/user-data/"
@@ -53,7 +54,7 @@ async def get_user_data(
         raise HTTPException(status_code=status_code, detail=msg) from err
 
     # Получение данных профиля клиента
-    client_data = get_client_by_number(phone_number)
+    client_data = await get_client_by_number(phone_number)
     if client_data is None:
         status_code = status.HTTP_404_NOT_FOUND
         msg = "Клиент с указанным номером телефона не найден"
@@ -67,7 +68,7 @@ async def get_user_data(
         )
 
     # Получение истории клиента
-    client_history = get_client_history(client_data.id)
+    client_history = await get_client_history(client_data.id)
 
     result = GetUserDataResult(client=client_data, history=client_history)
 
@@ -79,33 +80,44 @@ async def put_user_data(
     body: PutUserDataRequest,
     response: Response,
     get_client_by_number: Annotated[
-        Callable[[PhoneNumberSchema], UserDataSchema | None],
+        Callable[[PhoneNumberSchema], Coroutine[Any, Any, UserDataSchema | None]],
         Depends(get_get_client_by_number),
     ],
     get_history_by_loan_id: Annotated[
-        Callable[[str], HistorySchema | None], Depends(get_get_history_by_loan_id)
+        Callable[[str], Coroutine[Any, Any, HistorySchema | None]],
+        Depends(get_get_history_by_loan_id),
     ],
     post_profile_data: Annotated[
-        Callable[[UserDataEditableSchema, PhoneNumberSchema], UserDataSchema],
+        Callable[
+            [UserDataEditableSchema, PhoneNumberSchema],
+            Coroutine[Any, Any, UserDataSchema],
+        ],
         Depends(get_post_profile_data),
     ],
     post_history_data: Annotated[
-        Callable[[int, HistorySchema | HistoryEditableSchema], HistorySchema],
+        Callable[
+            [int, HistorySchema | HistoryEditableSchema],
+            Coroutine[Any, Any, HistorySchema],
+        ],
         Depends(get_post_history_data),
     ],
     update_profile_data: Annotated[
-        Callable[[UserDataEditableSchema, PhoneNumberSchema], UserDataSchema | None],
+        Callable[
+            [UserDataEditableSchema, PhoneNumberSchema],
+            Coroutine[Any, Any, UserDataSchema | None],
+        ],
         Depends(get_update_profile_data_by_phone_number),
     ],
     update_loan_close_date: Annotated[
-        Callable[[str, date], HistorySchema | None], Depends(get_update_loan_close_date)
+        Callable[[str, date], Coroutine[Any, Any, HistorySchema | None]],
+        Depends(get_update_loan_close_date),
     ],
 ) -> None:
     endpoint_data = "PUT /api/user-data/"
     logger.info(f"{endpoint_data} phone_number={body.phone} " + f"bod={body}")
 
     # Проверка существования клиента в БД по номеру телефона
-    client = get_client_by_number(body.phone)
+    client = await get_client_by_number(body.phone)
 
     # Клиента нет в БД
     if client is None:
@@ -138,10 +150,10 @@ async def put_user_data(
             )
         # Сохранение нового пользователя в БД
         try:
-            new_client = post_profile_data(body.profile, body.phone)
+            new_client = await post_profile_data(body.profile, body.phone)
         except Exception as err:
             status_code = status.HTTP_400_BAD_REQUEST
-            msg = f"Не удалось создать профиль клиента: {err}"
+            msg = f"Не удалось создать профиль клиента: {type(err).__name__} {err}"
 
             logger.error(
                 f"{endpoint_data} phone_number={body.phone} "
@@ -154,7 +166,7 @@ async def put_user_data(
         # Сохранение переданной истории в БД
         if body.loan_entry is not None:
             try:
-                post_history_data(new_client.id, body.loan_entry)
+                await post_history_data(new_client.id, body.loan_entry)
             except Exception as err:
                 status_code = status.HTTP_400_BAD_REQUEST
                 msg = f"Не удалось создать запись кредитной истории: {err}"
@@ -174,7 +186,7 @@ async def put_user_data(
         # Обновление данных профиля
         if body.profile is not None:
             try:
-                update_profile_data(body.profile, body.phone)
+                await update_profile_data(body.profile, body.phone)
             except Exception as err:
                 status_code = status.HTTP_400_BAD_REQUEST
                 msg = f"Не удалось обновить данные профиля: {err}"
@@ -190,7 +202,7 @@ async def put_user_data(
             response.status_code = status.HTTP_200_OK
         # Обновление данных кредитной истории
         if body.loan_entry is not None:
-            loan_exists_check = get_history_by_loan_id(body.loan_entry.loan_id)
+            loan_exists_check = await get_history_by_loan_id(body.loan_entry.loan_id)
             # Обновление существующей записи кредитной истории, (status, close_date)
             if loan_exists_check:
                 if body.loan_entry.status is ProductStatuses.OPEN:
@@ -221,7 +233,7 @@ async def put_user_data(
                         detail=msg,
                     )
                 try:
-                    update_loan_close_date(
+                    await update_loan_close_date(
                         body.loan_entry.loan_id,
                         body.loan_entry.close_date,
                     )
@@ -241,7 +253,7 @@ async def put_user_data(
             # Создание новой записи кредитной истории
             else:
                 try:
-                    post_history_data(client.id, body.loan_entry)
+                    await post_history_data(client.id, body.loan_entry)
                 except Exception as err:
                     status_code = status.HTTP_400_BAD_REQUEST
                     msg = f"Не удалось обновить данные записи кредитной истории: {err}"

@@ -6,8 +6,8 @@ from typing import Any
 import dotenv
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from .api.user_data.models import Client, History
 from . import lazy
+from .api.user_data.models import Client, History
 
 dotenv.load_dotenv()
 
@@ -23,13 +23,15 @@ DATABASE_URL = (
 
 engine = lazy(lambda: create_async_engine(DATABASE_URL, echo=True))
 
-session_maker = lazy(lambda: async_sessionmaker(
-    engine,
-    autocommit=False,
-    autoflush=False,
-    expire_on_commit=False,
-    class_=AsyncSession,
-))
+session_maker = lazy(
+    lambda: async_sessionmaker(
+        engine,
+        autocommit=False,
+        autoflush=False,
+        expire_on_commit=False,
+        class_=AsyncSession,
+    )
+)
 
 
 async def get_db() -> AsyncGenerator[Any, AsyncSession]:

@@ -22,30 +22,30 @@ from app.api.user_data.service import get_db
         ),
     ),
 )
-async def test_get_user_data_error(test_client, phone_number, expected, create_and_delete_database, get_mock_db):
+async def test_get_user_data_error(async_test_client, phone_number, expected, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
-    response = test_client.get(f"/api/user-data?phone={phone_number}")
+    response = await async_test_client.get(f"/api/user-data?phone={phone_number}")
 
     assert response.status_code == expected
 
 
 @pytest.mark.asyncio
-async def test_get_user_data_not_found(test_client, create_and_delete_database, get_mock_db):
+async def test_get_user_data_not_found(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     phone_number = "71000000000"
-    response = test_client.get(f"/api/user-data?phone={phone_number}")
+    response = await async_test_client.get(f"/api/user-data?phone={phone_number}")
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
 @pytest.mark.asyncio
-async def test_get_user_data_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_get_user_data_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     phone_number = "70000000001"
-    response = test_client.get(f"/api/user-data?phone={phone_number}")
+    response = await async_test_client.get(f"/api/user-data?phone={phone_number}")
 
     assert response.status_code == status.HTTP_200_OK
 
@@ -53,7 +53,7 @@ async def test_get_user_data_successful(test_client, create_and_delete_database,
 # PUT /api/user-data
 # Сценарий 1 - создание (200) / обновление профиля (201)
 @pytest.mark.asyncio
-async def test_put_user_data_create_profile_error(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_create_profile_error(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -66,13 +66,13 @@ async def test_put_user_data_create_profile_error(test_client, create_and_delete
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_create_profile_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_create_profile_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
 
     body = {
@@ -85,13 +85,13 @@ async def test_put_user_data_create_profile_successful(test_client, create_and_d
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_201_CREATED
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_update_profile_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_profile_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -104,14 +104,14 @@ async def test_put_user_data_update_profile_successful(test_client, create_and_d
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_200_OK
 
 
 # Сценарий 2 - Добавление новой записи в историю (201) / пользователя нет (404)
 @pytest.mark.asyncio
-async def test_put_user_data_create_history_not_found(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_create_history_not_found(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -128,7 +128,7 @@ async def test_put_user_data_create_history_not_found(test_client, create_and_de
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
@@ -161,7 +161,7 @@ async def test_put_user_data_create_history_not_found(test_client, create_and_de
     ),
 )
 async def test_put_user_data_create_history_error(
-    test_client, issue_date, close_date, status, expected, create_and_delete_database, get_mock_db
+    async_test_client, issue_date, close_date, status, expected, create_and_delete_database, get_mock_db
 ):
     app.dependency_overrides[get_db] = lambda: get_mock_db
 
@@ -179,13 +179,13 @@ async def test_put_user_data_create_history_error(
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == expected
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_create_history_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_create_history_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -202,14 +202,14 @@ async def test_put_user_data_create_history_successful(test_client, create_and_d
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_201_CREATED
 
 
 # Сценарий 3 - Обновление статуса существующего займа (200)
 @pytest.mark.asyncio
-async def test_put_user_data_update_history_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_history_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -226,13 +226,13 @@ async def test_put_user_data_update_history_successful(test_client, create_and_d
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_200_OK
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_update_history_error_no_close_date(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_history_error_no_close_date(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -249,13 +249,13 @@ async def test_put_user_data_update_history_error_no_close_date(test_client, cre
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_update_history_error_earlier_than_opened(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_history_error_earlier_than_opened(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -272,7 +272,7 @@ async def test_put_user_data_update_history_error_earlier_than_opened(test_clien
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -282,7 +282,7 @@ async def test_put_user_data_update_history_error_earlier_than_opened(test_clien
 #    обновление профиля + создание истории (201) /
 #    обновление профиля + обновление истории (200)
 @pytest.mark.asyncio
-async def test_put_user_data_create_profile_and_history_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_create_profile_and_history_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -305,13 +305,13 @@ async def test_put_user_data_create_profile_and_history_successful(test_client, 
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_201_CREATED
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_update_profile_update_history_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_profile_update_history_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
     
     body = {
@@ -334,13 +334,13 @@ async def test_put_user_data_update_profile_update_history_successful(test_clien
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_200_OK
 
 
 @pytest.mark.asyncio
-async def test_put_user_data_update_profile_create_history_successful(test_client, create_and_delete_database, get_mock_db):
+async def test_put_user_data_update_profile_create_history_successful(async_test_client, create_and_delete_database, get_mock_db):
     app.dependency_overrides[get_db] = lambda: get_mock_db
 
     body = {
@@ -363,6 +363,6 @@ async def test_put_user_data_update_profile_create_history_successful(test_clien
         },
     }
 
-    response = test_client.put("/api/user-data", json=body)
+    response = await async_test_client.put("/api/user-data", json=body)
 
     assert response.status_code == status.HTTP_201_CREATED

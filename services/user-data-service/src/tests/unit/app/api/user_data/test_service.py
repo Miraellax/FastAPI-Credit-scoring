@@ -293,6 +293,20 @@ async def test_get_update_profile_data_by_phone_number_not_found(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_get_update_loan_close_date_not_found(monkeypatch):
+    async def mock_update_history_close(*args, **kwargs):
+        raise KeyError
+    monkeypatch.setattr(app_service, "update_history_close", mock_update_history_close)
+
+    close_date = date(2027, 9, 10)
+    loan_id = "loan_not_found"
+    update_loan_close_date = get_update_loan_close_date(None)
+
+    with pytest.raises(KeyError):
+        await update_loan_close_date(loan_id, close_date)
+
+
+@pytest.mark.asyncio
 async def test_get_update_loan_close_date_successful(monkeypatch):
     async def mock_update_history_close(*args, **kwargs):
         return HistorySchema(
@@ -314,17 +328,3 @@ async def test_get_update_loan_close_date_successful(monkeypatch):
     result = await update_loan_close_date(loan_id, close_date)
 
     assert isinstance(result, HistorySchema)
-
-
-@pytest.mark.asyncio
-async def test_get_update_loan_close_date_not_found(monkeypatch):
-    async def mock_update_history_close(*args, **kwargs):
-        raise KeyError
-    monkeypatch.setattr(app_service, "update_history_close", mock_update_history_close)
-
-    close_date = date(2027, 9, 10)
-    loan_id = "loan_not_found"
-    update_loan_close_date = get_update_loan_close_date(monkeypatch)
-
-    with pytest.raises(KeyError):
-        await update_loan_close_date(loan_id, close_date)

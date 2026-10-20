@@ -1,3 +1,4 @@
+from httpx2 import ASGITransport, AsyncClient
 import pytest
 import pytest_asyncio
 import os
@@ -17,7 +18,7 @@ if (host := os.getenv("POSTGRES_HOST")) is None:
     host = "localhost"
 
 TEST_DATABASE_URL = f"postgresql+asyncpg://test:test@{host}:5432/test"
-sync_TEST_DATABASE_URL = f"postgresql://test:test@{host}:5432/test"
+SYNC_TEST_DATABASE_URL = f"postgresql://test:test@{host}:5432/test"
 
 engine = create_engine(TEST_DATABASE_URL)
 test_session_maker = sessionmaker(engine, autocommit=False, autoflush=False)
@@ -31,28 +32,28 @@ async def create_and_delete_database():
         yield
         return
     
-    if database_exists(sync_TEST_DATABASE_URL):
-        drop_database(sync_TEST_DATABASE_URL)
-    create_database(sync_TEST_DATABASE_URL)
+    if database_exists(SYNC_TEST_DATABASE_URL):
+        drop_database(SYNC_TEST_DATABASE_URL)
+    create_database(SYNC_TEST_DATABASE_URL)
 
     test_engine = create_async_engine(TEST_DATABASE_URL)
     mock_session = async_sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
-    s = mock_session()
 
     # Добавление тестовых данных
     async with test_engine.begin() as conn:
         await conn.run_sync(base_metadata.drop_all)
         await conn.run_sync(base_metadata.create_all)
-    for mock_db in [mock_employment_type_db, mock_client_db, mock_history_db]:
-        s.add_all(mock_db)
-        await s.commit()
+    async with mock_session() as s:
+        for mock_db in [mock_employment_type_db, mock_client_db, mock_history_db]:
+            s.add_all(mock_db)
+            await s.commit()
 
     fixture_used = True
 
     yield
 
-    close_all_sessions()
-    drop_database(TEST_DATABASE_URL)
+    await test_engine.dispose()
+    drop_database(SYNC_TEST_DATABASE_URL)
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -62,6 +63,8 @@ async def get_mock_db():
 
     async with mock_session() as session:
         yield session
+
+    await test_engine.dispose()
 
 mock_employment_type_db = [
     EmploymentType(employment_type="Full_time"),
@@ -122,3 +125,8 @@ mock_history_db = [
 @pytest.fixture(scope="module")
 def test_client():
     return TestClient(app)
+
+@pytest_asyncio.fixture(scope="session")
+async def async_test_client():
+    async with AsyncClient(transport=ASGITransport(app=app),base_url="http://test",follow_redirects=True) as c:
+        yield c

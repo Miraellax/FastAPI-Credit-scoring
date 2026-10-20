@@ -5,15 +5,15 @@ from fastapi.testclient import TestClient
 from datetime import date
 from sqlalchemy import create_engine, insert
 from sqlalchemy.orm import sessionmaker, close_all_sessions
-from sqlalchemy_utils import create_database, drop_database, database_exists
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy_utils import create_database, drop_database, database_exists # type: ignore[import-untyped]
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.service import app
 from app.api.user_data.models import Client, History, EmploymentType
 
 from app.api.user_data.models import base_metadata
 
-if host := os.getenv("POSTGRES_HOST") is None:
+if (host := os.getenv("POSTGRES_HOST")) is None:
     host = "localhost"
 
 TEST_DATABASE_URL = f"postgresql+asyncpg://test:test@{host}:5432/test"

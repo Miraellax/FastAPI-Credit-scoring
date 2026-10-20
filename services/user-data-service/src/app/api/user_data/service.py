@@ -129,7 +129,9 @@ def get_update_loan_close_date(
     async def update_loan_close_date(
         loan_id: str, close_date: date
     ) -> HistorySchema | None:
-        result = await update_history_close(db=db, loan_id=loan_id, close_date=close_date)
+        result = await update_history_close(
+            db=db, loan_id=loan_id, close_date=close_date
+        )
 
         if result is None:
             raise Exception("История не была обновлена - история не найдена")

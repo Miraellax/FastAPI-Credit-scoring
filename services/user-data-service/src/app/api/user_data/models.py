@@ -64,7 +64,7 @@ class History(Base):  # type: ignore [valid-type, misc]
     owner_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("client.id"), nullable=False
     )
-    product_name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    product_name: Mapped[str] = mapped_column(String, nullable=False)
     amount: Mapped[int] = mapped_column(
         Integer, CheckConstraint("amount > 0", name="amount_positive"), nullable=False
     )

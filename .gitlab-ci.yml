@@ -1,3 +1,7 @@
+default:
+   services:
+     - postgres:17
+
 variables:
   SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
   SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
@@ -61,6 +65,14 @@ pytest-tests:
     - shift-docker
   stage: tests
   image: python:3.13
+  services:
+     - postgres
+  variables:
+    POSTGRES_DB: test
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    POSTGRES_HOST_AUTH_METHOD: trust
+    POSTGRES_HOST: postgres
   script:
     - pip install poetry
     - cd $SERVICE_PATH

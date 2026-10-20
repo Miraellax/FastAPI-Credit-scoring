@@ -1,129 +1,123 @@
 import pytest
+import pytest_asyncio
+import os
 from fastapi.testclient import TestClient
 from datetime import date
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, insert
+from sqlalchemy.orm import sessionmaker, close_all_sessions
+from sqlalchemy_utils import create_database, drop_database, database_exists
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.service import app
 from app.api.user_data.models import Client, History, EmploymentType
 
 from app.api.user_data.models import base_metadata
 
-# TEST_DATABASE_URL = "postgresql://test:test@localhost:5432/TEST"
-# fixture_used = False
+if host := os.getenv("POSTGRES_HOST") is None:
+    host = "localhost"
 
-# engine = create_engine(TEST_DATABASE_URL)
-# test_session_maker = sessionmaker(engine, autocommit=False, autoflush=False)
+TEST_DATABASE_URL = f"postgresql+asyncpg://test:test@{host}:5432/test"
+sync_TEST_DATABASE_URL = f"postgresql://test:test@{host}:5432/test"
 
-# def create_mock_database():
-#     if database_exists(engine.url):
-#         drop_database(engine.url)
-#     create_database(engine.url)
+engine = create_engine(TEST_DATABASE_URL)
+test_session_maker = sessionmaker(engine, autocommit=False, autoflush=False)
 
-# @pytest.fixture(scope="session", autouse=True)
-# def setup_mock_database():
-#     create_mock_database()
+fixture_used = False
 
-#     with engine.connect() as con:
-#         base_metadata.metadata.create_all(bind=engine)
-#         # Заполнение тестовыми данными
-#         # q = add
-#         # con.execute(q)
-#         # con.commit()
-#         pass
-#     yield
+@pytest_asyncio.fixture(scope="session")
+async def create_and_delete_database():
+    global fixture_used
+    if fixture_used:
+        yield
+        return
+    
+    if database_exists(sync_TEST_DATABASE_URL):
+        drop_database(sync_TEST_DATABASE_URL)
+    create_database(sync_TEST_DATABASE_URL)
 
-#     drop_database(engine.url)
+    test_engine = create_async_engine(TEST_DATABASE_URL)
+    mock_session = async_sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    s = mock_session()
 
-# @pytest.fixture(scope="function")
-# def get_mock_db():
-#     connection = engine.connect()
-#     transaction = connection.begin()
-#     session = test_session_maker(bind=connection)
+    # Добавление тестовых данных
+    async with test_engine.begin() as conn:
+        await conn.run_sync(base_metadata.drop_all)
+        await conn.run_sync(base_metadata.create_all)
+    for mock_db in [mock_employment_type_db, mock_client_db, mock_history_db]:
+        s.add_all(mock_db)
+        await s.commit()
 
-#     yield 
+    fixture_used = True
 
-#     session.close()
-#     transaction.rollback()
-#     connection.close()
+    yield
 
-# mock_employment_type_db = [
-#     EmploymentType(id=1, employment_type="Full_time"),
-#     EmploymentType(id=2, employment_type="Freelance"),
-#     EmploymentType(id=3, employment_type="Unemployed"),
-# ]
+    close_all_sessions()
+    drop_database(TEST_DATABASE_URL)
 
-# mock_client_db = [
-#         # Есть незакрытый кредит
-#         Client(
-#             id=1,
-#             phone="70000000000",
-#             age=28,
-#             monthly_income=45000,
-#             employment_type_id=1,
-#             has_property=True,
-#         ),
-#         # Есть просроченный кредит
-#         Client(
-#             id=2,
-#             phone="70000000001",
-#             age=28,
-#             monthly_income=45000,
-#             employment_type_id=1,
-#             has_property=True,
-#         ),
-#         # Есть закрытый кредит
-#         Client(
-#             id=3,
-#             phone="70000000002",
-#             age=28,
-#             monthly_income=45000,
-#             employment_type_id=1,
-#             has_property=True,
-#         ),
-#         # Возраст < 18
-#         Client(
-#             id=4,
-#             phone="70000000003",
-#             age=10,
-#             monthly_income=45000,
-#             employment_type_id=1,
-#             has_property=True,
-#         ),
-#     ]
 
-# mock_history_db = [
-#     History(
-#         loan_id="loan_70000000000_20260927000000",
-#         owner_id=1,
-#         product_name="PrimeCredit",
-#         amount=150000,
-#         issue_date=date(2026, 9, 27),
-#         term_days=120,
-#         status=True,
-#         close_date=None,
-#     ),
-#     History(
-#         loan_id="loan_70000000001_20260930000000",
-#         owner_id=2,
-#         product_name="PrimeCredit",
-#         amount=150000,
-#         issue_date=date(2026, 9, 30),
-#         term_days=120,
-#         status=False,
-#         close_date=date(2027, 10, 1),
-#     ),
-#     History(
-#         loan_id="loan_70000000002_20260930000000",
-#         owner_id=3,
-#         product_name="PrimeCredit",
-#         amount=150000,
-#         issue_date=date(2026, 9, 30),
-#         term_days=120,
-#         status=False,
-#         close_date=date(2026, 10, 1),
-#     ),
-# ]
+@pytest_asyncio.fixture(scope="function")
+async def get_mock_db():
+    test_engine = create_async_engine(TEST_DATABASE_URL)
+    mock_session = async_sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+    async with mock_session() as session:
+        yield session
+
+mock_employment_type_db = [
+    EmploymentType(employment_type="Full_time"),
+    EmploymentType(employment_type="Freelance"),
+    EmploymentType(employment_type="Unemployed"),
+]
+
+mock_client_db = [
+        Client(
+            phone=70000000001,
+            age=28,
+            monthly_income=45000,
+            employment_type_id=1,
+            has_property=True,
+        ),
+        Client(
+            phone=70000000002,
+            age=28,
+            monthly_income=45000,
+            employment_type_id=1,
+            has_property=True,
+        ),
+    ]
+
+mock_history_db = [
+    History(
+        loan_id="loan_70000000001_20260927000000",
+        owner_id=1,
+        product_name="PrimeCredit",
+        amount=150000,
+        issue_date=date(2026, 9, 27),
+        term_days=120,
+        status=True,
+        close_date=None,
+    ),
+    History(
+        loan_id="loan_70000000001_20261027000000",
+        owner_id=1,
+        product_name="PrimeCredit",
+        amount=150000,
+        issue_date=date(2026, 10, 27),
+        term_days=120,
+        status=True,
+        close_date=None,
+    ),
+    History(
+        loan_id="loan_70000000002_20261027000000",
+        owner_id=2,
+        product_name="PrimeCredit",
+        amount=150000,
+        issue_date=date(2026, 10, 27),
+        term_days=120,
+        status=True,
+        close_date=None,
+    ),
+]
 
 @pytest.fixture(scope="module")
 def test_client():

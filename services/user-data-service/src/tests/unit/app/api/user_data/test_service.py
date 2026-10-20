@@ -296,7 +296,7 @@ async def test_get_update_profile_data_by_phone_number_not_found(monkeypatch):
 async def test_get_update_loan_close_date_successful(monkeypatch):
     async def mock_update_history_close(*args, **kwargs):
         return HistorySchema(
-            loan_id="loan_70000000000_20261010000000",
+            loan_id="loan_70000000001_20260927000000",
             status=ProductStatuses.OPEN,
             close_date=None,
             issue_date=date(2026, 10, 10),
@@ -308,7 +308,7 @@ async def test_get_update_loan_close_date_successful(monkeypatch):
     monkeypatch.setattr(app_service, "update_history_close", mock_update_history_close)
 
     close_date = date(2027, 9, 10)
-    loan_id = "loan_70000000000_20260927000000"
+    loan_id = "loan_70000000001_20260927000000"
     update_loan_close_date = get_update_loan_close_date(None)
 
     result = await update_loan_close_date(loan_id, close_date)

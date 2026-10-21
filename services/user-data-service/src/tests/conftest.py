@@ -43,8 +43,8 @@ async def create_and_delete_database():
 
     # Инициализация таблиц и добавление тестовых данных
     with mock_sync_session() as conn:
-        for migration in [path.dirname(__file__) + "\\alembic_migrations\\1_init.sql",
-                          path.dirname(__file__) + "\\alembic_migrations\\2_products.sql"]:
+        for migration in [path.dirname(__file__) + path.normcase("/alembic_migrations/1_init.sql"),
+                          path.dirname(__file__) + path.normcase("/alembic_migrations/2_products.sql")]:
             with open(migration, encoding="utf-8") as file:
                 q = text(file.read())
                 conn.execute(q)

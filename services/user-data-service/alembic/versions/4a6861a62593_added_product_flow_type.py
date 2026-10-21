@@ -54,7 +54,6 @@ def upgrade() -> None:
         FlowType(flow_type="Pioneer"),
         FlowType(flow_type="Repeater"),
     ]
-    added_flow_types = []
 
     session = Session(bind=op.get_bind())
     for ft in flow_types:

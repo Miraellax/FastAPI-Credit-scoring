@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 
+from .api.products.router import router as router_products
 from .api.user_data.router import router as router_user_data
 from .kafka_consumer import KafkaConsumer, get_kafka_config
 
@@ -29,6 +30,7 @@ async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
 
 app = FastAPI(lifespan=lifespan)
 
+app.include_router(router_products)
 app.include_router(router_user_data)
 
 

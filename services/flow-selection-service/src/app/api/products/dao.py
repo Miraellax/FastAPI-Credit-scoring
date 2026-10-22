@@ -4,16 +4,18 @@ from fastapi import status
 from requests import Session
 from requests.exceptions import RetryError
 
-from .models import Product as ProductModel
+from .schema import DataServiceSettings, FlowType
 from .schema import Product as ProductSchema
-from .schema import Settings
 from .schema import UserDataCreate as UserDataCreateSchema
 
 logger = logging.getLogger(__name__)
 
 
 def check_client_by_number(
-    phone_number: str, settings: Settings, session: Session, endpoint_data: str
+    phone_number: str,
+    settings: DataServiceSettings,
+    session: Session,
+    endpoint_data: str,
 ) -> int:
     address = settings.base_url + f"/api/user-data?phone={phone_number}"
     try:
@@ -35,7 +37,7 @@ def check_client_by_number(
 
 def post_client(
     client: UserDataCreateSchema,
-    settings: Settings,
+    settings: DataServiceSettings,
     session: Session,
     endpoint_data: str,
 ) -> int:
@@ -71,5 +73,28 @@ def post_client(
         return status_code
 
 
-def get_all_products(db: list[ProductModel]) -> list[ProductSchema]:
-    return [ProductSchema.model_validate(product) for product in db]
+def get_products_by_flow_type(
+    flow_type: FlowType,
+    settings: DataServiceSettings,
+    session: Session,
+    endpoint_data: str,
+) -> list[ProductSchema]:
+    address = settings.base_url + f"/api/products?flow_type={flow_type.value}"
+    try:
+        response = session.get(url=address, timeout=settings.timeout)
+        return response.json()["products"]  # type: ignore[no-any-return]
+    except RetryError:
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        msg = (
+            "Не удалось получить данные пользователя - произошла ошибка "
+            + "при подключении к серверу данных"
+        )
+
+        logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+        raise
+    except Exception as err:
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        msg = f"Произошла ошибка при получении данных: {err}"
+
+        logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+        raise

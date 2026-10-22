@@ -14,20 +14,29 @@
 
 ```
 data_service:
-  base_url: "http://127.0.0.1:8002"
+  base_url: "http://user-data-service:8002"
   timeout: 5
   retries:
     max_attempts: 2
     delay: 1
+redis:
+  host: "redis"
+  port: 6379
+  password: "shift_password"
+  cache_ttl: 60
 ```
 
 "База данных" клиентов для проверки статуса pioneer/repeater хранится в памяти сервиса `user-data-service`.
 
+Списки продуктов repeater/pioneer кэшируются с помощью Redis, при недоступноси сервиса - будут запрашиваться из user-data-service. Факт недоступности Redis фиксируется в логах, но не останавливает работу приложения.
+
+Пример кэшируемых списков продуктов:
+
+![alt text](docs/redis_cache_example.PNG)
+
 Для корректной работы необходимо запустить сервис данных следующим образом в отдельном терминале:
 1. Спуститься из корня проекта в директорию сервиса - `cd .\services\user-data-service\`
 2. Выполнить команду `poetry run uvicorn src.app.service:app --port 8002`.
-
-Функции `get_db_pioneer_products_connection()` и `get_db_repeater_products_connection()` сервиса `flow-selection-service` симулируют получение соединения с БД для дальнейшего получения списков продуктов.
 
 ## Запуск сервиса
 Сервис может быть запущен с помощью команд в консоли, необходимо:
@@ -75,8 +84,8 @@ data_service:
 
 Созданы интеграционные тесты для проверки потоков pioneer/repeater, неккоректного ввода номера телефона и недоступности сервера данных.
 
-Фикстуры для тестовых баз данных в памяти и тестовый клиент для интеграционных тестов вынесены в conftest.py.
+Фикстуры для тестовых баз данных в памяти, Redis и тестовый клиент для интеграционных тестов вынесены в conftest.py.
 
 Результаты тестирования и отчет покрытия кода:
 
-![alt text](docs/4958_test_coverage_report.png)
+![alt text](docs/5062_2_test_coverage_report.png)

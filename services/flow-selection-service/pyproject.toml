@@ -16,7 +16,10 @@ dependencies = [
     "types-requests (>=2.33.0.20261006,<3.0.0.0)",
     "urllib3 (>=2.8.0,<3.0.0)",
     "pyyaml (>=6.0.3,<7.0.0)",
-    "requests (>=2.34.2,<3.0.0)"
+    "requests (>=2.34.2,<3.0.0)",
+    "redis[async] (>=8.1.0,<9.0.0)",
+    "aioredis (>=2.0.1,<3.0.0)",
+    "fakeredis (>=2.40.0,<3.0.0)"
 ]
 
 [tool.poetry]

@@ -1,6 +1,7 @@
+import json
 import logging
-from collections.abc import Callable
-from typing import Annotated
+from collections.abc import Callable, Coroutine
+from typing import Annotated, Any
 
 import yaml
 from fastapi import Depends, HTTPException, status
@@ -8,23 +9,19 @@ from requests import Session
 from requests.adapters import HTTPAdapter
 from urllib3 import Retry
 
-from ...database import (
-    get_db_products_pioneer_connection,
-    get_db_products_repeater_connection,
-)
-from .dao import check_client_by_number, get_all_products, post_client
-from .models import Product as ProductModel
-from .schema import FlowType, Settings
+from ...redis import RedisConnection
+from .dao import check_client_by_number, get_products_by_flow_type, post_client
+from .schema import DataServiceSettings, FlowType, RedisSettings
 from .schema import Product as ProductSchema
 from .schema import UserDataCreate as UserDataCreateSchema
 
 logger = logging.getLogger(__name__)
 
 
-def get_data_service_config() -> Settings:
+def get_data_service_config() -> DataServiceSettings:
     with open("config.yaml") as stream:
         config = yaml.safe_load(stream)
-        return Settings(
+        return DataServiceSettings(
             base_url=config["data_service"]["base_url"],
             timeout=config["data_service"]["timeout"],
             retries_max_attempts=config["data_service"]["retries"]["max_attempts"],
@@ -32,8 +29,22 @@ def get_data_service_config() -> Settings:
         )
 
 
+def get_redis_config() -> RedisSettings:
+    with open("config.yaml") as stream:
+        config = yaml.safe_load(stream)
+        return RedisSettings(
+            host=config["redis"]["host"],
+            port=config["redis"]["port"],
+            password=config["redis"]["password"],
+            cache_ttl=config["redis"]["cache_ttl"],
+            timeout=config["redis"]["timeout"],
+            retries_max_attempts=config["redis"]["retries"]["max_attempts"],
+            retries_delay=config["redis"]["retries"]["max_attempts"],
+        )
+
+
 def get_user_data_session(
-    settings: Annotated[Settings, Depends(get_data_service_config)],
+    settings: Annotated[DataServiceSettings, Depends(get_data_service_config)],
 ) -> Session:
     session = Session()
     retry = Retry(
@@ -47,7 +58,9 @@ def get_user_data_session(
 
 
 def get_flow_resolver(
-    user_data_settings: Annotated[Settings, Depends(get_data_service_config)],
+    user_data_settings: Annotated[
+        DataServiceSettings, Depends(get_data_service_config)
+    ],
     user_data_session: Annotated[Session, Depends(get_user_data_session)],
 ) -> Callable[[UserDataCreateSchema, str], FlowType]:
     def resolve_flow(client: UserDataCreateSchema, endpoint_data: str) -> FlowType:
@@ -102,22 +115,101 @@ def get_flow_resolver(
     return resolve_flow
 
 
+async def get_products(
+    flow_type: FlowType,
+    user_data_settings: DataServiceSettings,
+    user_data_session: Session,
+    redis_connection: RedisConnection,
+    endpoint_data: str,
+) -> list[ProductSchema] | None:
+    # Получение данных из кэша
+    try:
+        result = await redis_connection.get_cache(f"products_{flow_type.value}")
+        if result is not None:
+            return json.loads(result)  # type: ignore[no-any-return]
+
+    except Exception as err:
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        msg = f"Произошла ошибка при подключении к Redis: {err}"
+
+        logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+        raise HTTPException(
+            status_code=status_code,
+            detail=msg,
+        ) from err
+
+    # Получение данных из сервиса данных
+    try:
+        result = get_products_by_flow_type(  # type: ignore[assignment]
+            flow_type=flow_type,
+            settings=user_data_settings,
+            session=user_data_session,
+            endpoint_data=endpoint_data,
+        )
+
+    except Exception as err:
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        msg = f"Произошла ошибка при подключении к серверу данных: {err}"
+
+        logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+        raise HTTPException(
+            status_code=status_code,
+            detail=msg,
+        ) from err
+
+    # Сохранение продуктов в кэш
+    try:
+        await redis_connection.set_cache(
+            f"products_{flow_type.value}", json.dumps(result)
+        )
+
+    except Exception as err:
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        msg = f"Произошла ошибка при подключении к Redis: {err}"
+
+        logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+        raise HTTPException(
+            status_code=status_code,
+            detail=msg,
+        ) from err
+
+    return result
+
+
 def get_get_flow_products(
-    products_pioneer: Annotated[
-        list[ProductModel], Depends(get_db_products_pioneer_connection)
+    user_data_settings: Annotated[
+        DataServiceSettings, Depends(get_data_service_config)
     ],
-    products_repeater: Annotated[
-        list[ProductModel], Depends(get_db_products_repeater_connection)
-    ],
-) -> Callable[[FlowType], list[ProductSchema]]:
-    def get_flow_products(flow_type: FlowType) -> list[ProductSchema]:
+    user_data_session: Annotated[Session, Depends(get_user_data_session)],
+) -> Callable[
+    [FlowType, RedisConnection, str], Coroutine[Any, Any, list[ProductSchema]]
+]:
+    async def get_flow_products(
+        flow_type: FlowType, redis_connection: RedisConnection, endpoint_data: str
+    ) -> list[ProductSchema]:
         # Определение списка продуктов
         if flow_type is FlowType.PIONEER:
-            product_models = get_all_products(products_pioneer)
-            return [ProductSchema.model_validate(p) for p in product_models]
+            products_pioneer = await get_products(
+                flow_type=flow_type,
+                user_data_session=user_data_session,
+                user_data_settings=user_data_settings,
+                redis_connection=redis_connection,
+                endpoint_data=endpoint_data,
+            )
+            if products_pioneer:
+                return [ProductSchema.model_validate(p) for p in products_pioneer]
+            return []
         if flow_type is FlowType.REPEATER:
-            product_models = get_all_products(products_repeater)
-            return [ProductSchema.model_validate(p) for p in product_models]
+            products_repeater = await get_products(
+                flow_type=flow_type,
+                user_data_session=user_data_session,
+                user_data_settings=user_data_settings,
+                redis_connection=redis_connection,
+                endpoint_data=endpoint_data,
+            )
+            if products_repeater:
+                return [ProductSchema.model_validate(p) for p in products_repeater]
+            return []
         raise TypeError(f'Тип потока "{flow_type}" не поддерживается')
 
     return get_flow_products

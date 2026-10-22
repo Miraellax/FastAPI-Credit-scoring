@@ -4,3 +4,12 @@ data_service:
   retries:
     max_attempts: 2
     delay: 1
+redis:
+  host: "redis"
+  port: 6379
+  password: "shift_password"
+  cache_ttl: 60
+  timeout: 1
+  retries:
+    max_attempts: 1
+    delay: 1

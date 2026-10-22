@@ -5,8 +5,18 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic_settings import BaseSettings
 
 
-class Settings(BaseSettings):
+class DataServiceSettings(BaseSettings):
     base_url: str
+    timeout: int
+    retries_max_attempts: int
+    retries_delay: int
+
+
+class RedisSettings(BaseSettings):
+    port: int
+    host: str
+    password: str
+    cache_ttl: int
     timeout: int
     retries_max_attempts: int
     retries_delay: int

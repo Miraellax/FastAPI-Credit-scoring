@@ -17,6 +17,8 @@ docker-build:
     entrypoint: [""]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    IMAGE_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA/flow-selection-service:latest
+    SERVICE_PATH: ./services/flow-selection-service
   before_script:
     - mkdir -p ~/.docker
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
@@ -24,9 +26,11 @@ docker-build:
     - |
       buildctl-daemonless.sh build \
         --frontend dockerfile.v0 \
-        --local context=./services/flow-selection-service \
-        --local dockerfile=./services/flow-selection-service \
-        --output type=image,name=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA,push=true
+        --local context=$SERVICE_PATH \
+        --local dockerfile=$SERVICE_PATH \
+        --export-cache type=registry,ref=$CACHE_IMAGE \
+        --import-cache type=registry,ref=$CACHE_IMAGE \
+        --output type=image,name=$IMAGE_NAME,push=true
     
 
 # ruff-check:

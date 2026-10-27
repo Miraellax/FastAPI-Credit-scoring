@@ -24,8 +24,8 @@ docker-build:
     - |
       buildctl-daemonless.sh build \
         --frontend dockerfile.v0 \
-        --local context=. \
-        --local dockerfile=./services/flow-selection-service \
+        --local context=./services/flow-selection-service \
+        --local dockerfile=. \
         --output type=image,name=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA,push=true
     
 

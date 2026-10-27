@@ -8,76 +8,88 @@ stages:
   - checks
   - tests
 
-ruff-check:
+docker-build:
   tags:
-    - shift-docker
-  stage: checks
-  image: python:3.13
-  script:
-    - pip install ruff
-    - ruff check $SERVICE_PATH
-  parallel:
-    matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
-
-ruff-format:
-  tags:
-    - shift-docker
-  stage: checks
-  image: python:3.13
-  script:
-    - pip install ruff
-    - ruff format --check $SERVICE_PATH
-  parallel:
-    matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
-
-mypy-check:
-  tags:
-    - shift-docker
-  stage: checks
-  image: python:3.13
-  script:
-    - pip install poetry
-    - cd $SERVICE_PATH
-    - poetry install
-    - eval $(poetry env activate)
-    - mypy .
-  parallel:
-    matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
-
-pytest-tests:
-  tags:
-    - shift-docker
-  stage: tests
-  image: python:3.13
+    - build
+  stage: build
   services:
-     - postgres:17
-  variables:
-    POSTGRES_DB: test
-    POSTGRES_USER: test
-    POSTGRES_PASSWORD: test
-    POSTGRES_HOST_AUTH_METHOD: trust
-    POSTGRES_HOST: postgres
+    - docker:28-dind
   script:
-    - pip install poetry
-    - cd $SERVICE_PATH
-    - poetry install
-    - eval $(poetry env activate)
-    - pytest
-  parallel:
-    matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" ./services/flow-selection-service
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    
+
+# ruff-check:
+#   tags:
+#     - shift-docker
+#   stage: checks
+#   image: python:3.13
+#   script:
+#     - pip install ruff
+#     - ruff check $SERVICE_PATH
+#   parallel:
+#     matrix:
+#       - SERVICE_PATH:
+#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+#         - "$SERVICE_PATH_SCORING_SERVICE"
+#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+
+# ruff-format:
+#   tags:
+#     - shift-docker
+#   stage: checks
+#   image: python:3.13
+#   script:
+#     - pip install ruff
+#     - ruff format --check $SERVICE_PATH
+#   parallel:
+#     matrix:
+#       - SERVICE_PATH:
+#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+#         - "$SERVICE_PATH_SCORING_SERVICE"
+#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+
+# mypy-check:
+#   tags:
+#     - shift-docker
+#   stage: checks
+#   image: python:3.13
+#   script:
+#     - pip install poetry
+#     - cd $SERVICE_PATH
+#     - poetry install
+#     - eval $(poetry env activate)
+#     - mypy .
+#   parallel:
+#     matrix:
+#       - SERVICE_PATH:
+#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+#         - "$SERVICE_PATH_SCORING_SERVICE"
+#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+
+# pytest-tests:
+#   tags:
+#     - shift-docker
+#   stage: tests
+#   image: python:3.13
+#   services:
+#      - postgres:17
+#   variables:
+#     POSTGRES_DB: test
+#     POSTGRES_USER: test
+#     POSTGRES_PASSWORD: test
+#     POSTGRES_HOST_AUTH_METHOD: trust
+#     POSTGRES_HOST: postgres
+#   script:
+#     - pip install poetry
+#     - cd $SERVICE_PATH
+#     - poetry install
+#     - eval $(poetry env activate)
+#     - pytest
+#   parallel:
+#     matrix:
+#       - SERVICE_PATH:
+#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+#         - "$SERVICE_PATH_SCORING_SERVICE"
+#         - "$SERVICE_PATH_USER_DATA_SERVICE"

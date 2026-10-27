@@ -1,5 +1,5 @@
 [project]
-name = "pioneer-scoring-service"
+name = "scoring-service"
 version = "0.1.0"
 description = ""
 authors = [
@@ -69,6 +69,7 @@ select = [
 ignore = [
     "B008",   # do not perform function calls in argument defaults
     "S104",   # possible binding to all interfaces (for development server)
+    "RUF001", # allow confusable characters
 ]
 
 [tool.ruff.lint.isort]

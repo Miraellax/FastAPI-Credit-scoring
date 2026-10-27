@@ -1,0 +1,148 @@
+import pytest
+from fastapi.testclient import TestClient
+from datetime import date
+
+from app.service import app
+from app.api.scoring.models import Client, History, Product
+
+
+@pytest.fixture(scope="function")
+def mock_pioneer_client_db():
+    return []
+
+
+@pytest.fixture(scope="function")
+def mock_repeater_client_db():
+    return [
+        # Есть незакрытый кредит - отказ
+        Client(
+            id=0,
+            phone="70000000000",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Есть просроченный кредит - отказ
+        Client(
+            id=1,
+            phone="70000000001",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Есть закрытый кредит - успех
+        Client(
+            id=2,
+            phone="70000000002",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Возраст < 18
+        Client(
+            id=3,
+            phone="70000000003",
+            age=10,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+    ]
+
+
+@pytest.fixture(scope="function")
+def mock_history_db():
+    return [
+        History(
+            id=0,
+            owner_id=0,
+            product_name="PrimeCredit",
+            amount=150000,
+            issue_date=date(2026, 9, 27),
+            term_days=120,
+            status=True,
+            close_date=None,
+        ),
+        History(
+            id=1,
+            owner_id=1,
+            product_name="PrimeCredit",
+            amount=150000,
+            issue_date=date(2026, 9, 30),
+            term_days=120,
+            status=False,
+            close_date=date(2027, 10, 1),
+        ),
+        History(
+            id=2,
+            owner_id=2,
+            product_name="PrimeCredit",
+            amount=150000,
+            issue_date=date(2026, 9, 30),
+            term_days=120,
+            status=False,
+            close_date=date(2026, 10, 1),
+        ),
+    ]
+
+
+@pytest.fixture(scope="function")
+def mock_pioneer_product_db():
+    return [
+        Product(
+            id=0,
+            name="MicroLoan",
+            max_amount=3000000,
+            term_days=30,
+            interest_rate_daily=2.0,
+        ),
+        Product(
+            id=1,
+            name="QuickMoney",
+            max_amount=1500000,
+            term_days=15,
+            interest_rate_daily=2.5,
+        ),
+        Product(
+            id=2,
+            name="ConsumerLoan",
+            max_amount=50000000,
+            term_days=90,
+            interest_rate_daily=1.5,
+        ),
+    ]
+
+
+@pytest.fixture(scope="function")
+def mock_repeater_product_db():
+    return [
+        Product(
+            id=0,
+            name="LoyaltyLoan",
+            max_amount=50000,
+            term_days=60,
+            interest_rate_daily=1.8,
+        ),
+        Product(
+            id=1,
+            name="AdvantagePlus",
+            max_amount=120000,
+            term_days=90,
+            interest_rate_daily=1.6,
+        ),
+        Product(
+            id=2,
+            name="PrimeCredit",
+            max_amount=150000,
+            term_days=120,
+            interest_rate_daily=1.4,
+        ),
+    ]
+
+
+@pytest.fixture
+def test_client():
+    return TestClient(app)

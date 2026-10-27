@@ -13,7 +13,7 @@ docker-build:
     - build
   stage: build
   image:
-    name: moby/buildkit:rootless
+    name: moby/buildkit:v0.34.1-rootless
     entrypoint: [""]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox

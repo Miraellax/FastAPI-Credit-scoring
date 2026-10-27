@@ -1,6 +1,6 @@
 variables:
   SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
-  SERVICE_PATH_PIONEER_SCORING_SERVICE: "./services/pioneer-scoring-service"
+  SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
 
 stages:
   - build
@@ -20,7 +20,7 @@ ruff-check:
     matrix:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+        - "$SERVICE_PATH_SCORING_SERVICE"
 
 ruff-format:
   tags:
@@ -35,7 +35,7 @@ ruff-format:
     matrix:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+        - "$SERVICE_PATH_SCORING_SERVICE"
 
 mypy-check:
   tags:
@@ -53,7 +53,7 @@ mypy-check:
     matrix:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+        - "$SERVICE_PATH_SCORING_SERVICE"
 
 pytest-tests:
   tags:
@@ -71,4 +71,4 @@ pytest-tests:
     matrix:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_PIONEER_SCORING_SERVICE"
+        - "$SERVICE_PATH_SCORING_SERVICE"

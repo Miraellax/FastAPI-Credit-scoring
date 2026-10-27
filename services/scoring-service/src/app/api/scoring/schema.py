@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from enum import Enum
 
@@ -62,8 +63,54 @@ class UserData(UserDataBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ClientScoringRequest(BaseModel):
+class ProductStatuses(Enum):
+    OPEN = True
+    CLOSED = False
+
+
+class HistoryBase(BaseModel):
+    owner_id: int
+    product_name: str
+    amount: int
+    issue_date: date
+    term_days: int
+    status: ProductStatuses  # is_open
+    close_date: date | None
+
+    @model_validator(mode="after")
+    def validate_dates_(self):  # type: ignore [no-untyped-def]
+        if self.close_date is not None and self.issue_date > self.close_date:
+            raise ValueError(
+                "Дата закрытия кредита должна быть не раньше даты открытия"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_closed_status_(self):  # type: ignore [no-untyped-def]
+        if self.status is ProductStatuses.CLOSED and self.close_date is None:
+            raise ValueError("Закрытый кредит должен иметь дату закрытия")
+        if self.status is ProductStatuses.OPEN and self.close_date is not None:
+            raise ValueError("Открытый кредит не может иметь дату закрытия")
+        return self
+
+
+class HistoryCreate(HistoryBase):
+    pass
+
+
+class History(HistoryBase):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PioneerClientScoringRequest(BaseModel):
     user_data: UserDataCreate
+    products: list[Product]
+
+
+class RepeaterClientScoringRequest(BaseModel):
+    phone_number: PhoneNumber
     products: list[Product]
 
 

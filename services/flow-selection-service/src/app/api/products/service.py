@@ -3,7 +3,11 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from ...database import get_db_clients_connection, get_db_products_connection
+from ...database import (
+    get_db_clients_connection,
+    get_db_products_pioneer_connection,
+    get_db_products_repeater_connection,
+)
 from .dao import get_all_products, get_client_id_by_number, post_client
 from .models import Client as ClientModel
 from .models import Product as ProductModel
@@ -34,15 +38,21 @@ def get_flow_resolver(
 
 
 def get_get_flow_products(
-    products: Annotated[list[ProductModel], Depends(get_db_products_connection)],
+    products_pioneer: Annotated[
+        list[ProductModel], Depends(get_db_products_pioneer_connection)
+    ],
+    products_repeater: Annotated[
+        list[ProductModel], Depends(get_db_products_repeater_connection)
+    ],
 ) -> Callable[[FlowType], list[ProductSchema]]:
     def get_flow_products(flow_type: FlowType) -> list[ProductSchema]:
         # Определение списка продуктов
         if flow_type is FlowType.PIONEER:
-            product_models = get_all_products(products)
+            product_models = get_all_products(products_pioneer)
             return [ProductSchema.model_validate(p) for p in product_models]
         if flow_type is FlowType.REPEATER:
-            return []
+            product_models = get_all_products(products_repeater)
+            return [ProductSchema.model_validate(p) for p in product_models]
         raise TypeError(f'Тип потока "{flow_type}" не поддерживается')
 
     return get_flow_products

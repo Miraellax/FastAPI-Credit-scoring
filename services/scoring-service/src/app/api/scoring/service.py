@@ -340,9 +340,8 @@ def check_client_history_is_clear(
     client_history.sort(key=lambda x: x.issue_date, reverse=True)
 
     # Последний кредит открыт более 180 дней
-    if client_history[-1].status is ProductStatuses.OPEN and (
-        client_history[-1].issue_date + timedelta(days=180)
-        < datetime.now(tz=UTC).date()
+    if client_history[0].status is ProductStatuses.OPEN and (
+        client_history[0].issue_date + timedelta(days=180) < datetime.now(tz=UTC).date()
     ):
         return False
 

@@ -28,8 +28,6 @@ docker-build:
         --frontend dockerfile.v0 \
         --local context=$SERVICE_PATH \
         --local dockerfile=$SERVICE_PATH \
-        --export-cache type=registry,ref=$CACHE_IMAGE \
-        --import-cache type=registry,ref=$CACHE_IMAGE \
         --output type=image,name=$IMAGE_NAME,push=true
     
 

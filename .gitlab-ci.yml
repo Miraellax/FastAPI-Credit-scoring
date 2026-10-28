@@ -1,7 +1,7 @@
 variables:
-  SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
-  SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
-  SERVICE_PATH_USER_DATA_SERVICE: "./services/user-data-service"
+  SERVICE_PATH_FLOW_SELECTION_SERVICE: "services/flow-selection-service"
+  SERVICE_PATH_SCORING_SERVICE: "services/scoring-service"
+  SERVICE_PATH_USER_DATA_SERVICE: "services/user-data-service"
   IMAGE_NAME_FLOW_SELECTION_SERVICE: "$CI_REGISTRY_IMAGE/flow-selection-service"
   IMAGE_NAME_SCORING_SERVICE: "$CI_REGISTRY_IMAGE/scoring-service"
   IMAGE_NAME_USER_DATA_SERVICE: "$CI_REGISTRY_IMAGE/user-data-service"
@@ -17,7 +17,7 @@ docker-build:
   stage: build
   rules:
     - changes:
-        - $SERVICE_PATH
+        - "$SERVICE_PATH/**/*"
   image:
     name: moby/buildkit:v0.34.1-rootless
     entrypoint: [""]
@@ -30,8 +30,8 @@ docker-build:
     - |
       buildctl-daemonless.sh build \
         --frontend dockerfile.v0 \
-        --local context=$SERVICE_PATH \
-        --local dockerfile=$SERVICE_PATH \
+        --local context=./$SERVICE_PATH \
+        --local dockerfile=./$SERVICE_PATH \
         --output type=image,name=$IMAGE_NAME:latest,push=true \
         --export-cache type=registry,ref=$IMAGE_NAME:cache \
         --import-cache type=registry,ref=$IMAGE_NAME:cache

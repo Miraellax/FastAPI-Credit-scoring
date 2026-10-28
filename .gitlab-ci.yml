@@ -24,13 +24,12 @@ docker-build:
     - mkdir -p ~/.docker
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
   script:
-    - echo "$SERVICE_PATH, $IMAGE_NAME"
-    # - |
-    #   buildctl-daemonless.sh build \
-    #     --frontend dockerfile.v0 \
-    #     --local context=$SERVICE_PATH \
-    #     --local dockerfile=$SERVICE_PATH \
-    #     --output type=image,name=$IMAGE_NAME,push=true
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=$SERVICE_PATH \
+        --local dockerfile=$SERVICE_PATH \
+        --output type=image,name=$IMAGE_NAME,push=true
   parallel:
     matrix:
       - SERVICE_PATH: $SERVICE_PATH_FLOW_SELECTION_SERVICE
@@ -43,22 +42,22 @@ docker-build:
         IMAGE_NAME: $IMAGE_NAME_USER_DATA_SERVICE:latest
     
 
-# ruff-check:
-#   tags:
-#     - shift-docker
-#   stage: checks
-#   image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
-#   variables:
-#     GIT_STRATEGY: none
-#   script:
-#     - cd /app
-#     - poetry run ruff check
-#   parallel:
-#     matrix:
-#       - SERVICE_PATH:
-#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        # - "$SERVICE_PATH_SCORING_SERVICE"
-        # - "$SERVICE_PATH_USER_DATA_SERVICE"
+ruff-check:
+  tags:
+    - shift-docker
+  stage: checks
+  image: $IMAGE_NAME
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - cd /app
+    - poetry run ruff check
+  parallel:
+    matrix:
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
 # ruff-format:
 #   tags:

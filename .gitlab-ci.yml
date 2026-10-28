@@ -15,6 +15,9 @@ docker-build:
   tags:
     - build
   stage: build
+  rules:
+    - changes:
+        - $SERVICE_PATH
   image:
     name: moby/buildkit:v0.34.1-rootless
     entrypoint: [""]
@@ -30,9 +33,6 @@ docker-build:
         --local context=$SERVICE_PATH \
         --local dockerfile=$SERVICE_PATH \
         --output type=image,name=$IMAGE_NAME,push=true
-  only:
-    changes:
-      - $SERVICE_PATH
   parallel:
     matrix:
       - SERVICE_PATH: $SERVICE_PATH_FLOW_SELECTION_SERVICE

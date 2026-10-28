@@ -38,7 +38,10 @@ ruff-check:
   image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
   script:
     # - pip install ruff
-    - cd $SERVICE_PATH
+    - ls
+    - pwd
+    - cd /app
+    - ls
     - poetry show
     - poetry debug info
     - poetry run ruff check

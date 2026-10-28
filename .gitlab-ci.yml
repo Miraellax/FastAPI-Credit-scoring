@@ -40,7 +40,8 @@ ruff-check:
     # - pip install ruff
     - cd $SERVICE_PATH
     - poetry show
-    - ruff check
+    - poetry debug info
+    - poetry run ruff check
   parallel:
     matrix:
       - SERVICE_PATH:

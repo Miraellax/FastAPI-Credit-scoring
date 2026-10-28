@@ -59,61 +59,55 @@ ruff-check:
         - "$IMAGE_NAME_SCORING_SERVICE:latest"
         - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
-# ruff-format:
-#   tags:
-#     - shift-docker
-#   stage: checks
-#   image: python:3.13
-#   script:
-#     - pip install ruff
-#     - ruff format --check $SERVICE_PATH
-#   parallel:
-#     matrix:
-#       - SERVICE_PATH:
-#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-#         - "$SERVICE_PATH_SCORING_SERVICE"
-#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+ruff-format:
+  tags:
+    - shift-docker
+  stage: checks
+  image: $IMAGE_NAME
+  script:
+    - cd /app
+    - poetry run ruff format --check
+  parallel:
+    matrix:
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
-# mypy-check:
-#   tags:
-#     - shift-docker
-#   stage: checks
-#   image: python:3.13
-#   script:
-#     - pip install poetry
-#     - cd $SERVICE_PATH
-#     - poetry install
-#     - eval $(poetry env activate)
-#     - mypy .
-#   parallel:
-#     matrix:
-#       - SERVICE_PATH:
-#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-#         - "$SERVICE_PATH_SCORING_SERVICE"
-#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+mypy-check:
+  tags:
+    - shift-docker
+  stage: checks
+  image: $IMAGE_NAME
+  script:
+    - cd /app
+    - poetry run mypy .
+  parallel:
+    matrix:
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
-# pytest-tests:
-#   tags:
-#     - shift-docker
-#   stage: tests
-#   image: python:3.13
-#   services:
-#      - postgres:17
-#   variables:
-#     POSTGRES_DB: test
-#     POSTGRES_USER: test
-#     POSTGRES_PASSWORD: test
-#     POSTGRES_HOST_AUTH_METHOD: trust
-#     POSTGRES_HOST: postgres
-#   script:
-#     - pip install poetry
-#     - cd $SERVICE_PATH
-#     - poetry install
-#     - eval $(poetry env activate)
-#     - pytest
-#   parallel:
-#     matrix:
-#       - SERVICE_PATH:
-#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-#         - "$SERVICE_PATH_SCORING_SERVICE"
-#         - "$SERVICE_PATH_USER_DATA_SERVICE"
+pytest-tests:
+  tags:
+    - shift-docker
+  stage: tests
+  image: $IMAGE_NAME
+  services:
+     - postgres:17
+  variables:
+    POSTGRES_DB: test
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    POSTGRES_HOST_AUTH_METHOD: trust
+    POSTGRES_HOST: postgres
+  script:
+    - cd /app
+    - poetry run pytest
+  parallel:
+    matrix:
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"

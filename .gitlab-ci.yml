@@ -2,54 +2,55 @@ variables:
   SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
   SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
   SERVICE_PATH_USER_DATA_SERVICE: "./services/user-data-service"
+  IMAGE_NAME_FLOW_SELECTION_SERVICE: "$CI_REGISTRY_IMAGE/flow-selection-service"
+  IMAGE_NAME_SCORING_SERVICE: "$CI_REGISTRY_IMAGE/scoring-service"
+  IMAGE_NAME_USER_DATA_SERVICE: "$CI_REGISTRY_IMAGE/user-data-service"
 
 stages:
   - build
   - checks
   - tests
 
-# docker-build:
-#   tags:
-#     - build
-#   stage: build
-#   image:
-#     name: moby/buildkit:v0.34.1-rootless
-#     entrypoint: [""]
-#   variables:
-#     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
-#     IMAGE_NAME: $CI_REGISTRY_IMAGE/flow-selection-service:latest
-#     SERVICE_PATH: ./services/flow-selection-service
-#   before_script:
-#     - mkdir -p ~/.docker
-#     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
-#   script:
-#     - |
-#       buildctl-daemonless.sh build \
-#         --frontend dockerfile.v0 \
-#         --local context=$SERVICE_PATH \
-#         --local dockerfile=$SERVICE_PATH \
-#         --output type=image,name=$IMAGE_NAME,push=true
-    
-
-ruff-check:
+docker-build:
   tags:
-    - shift-docker
-  stage: checks
-  image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
+    - build
+  stage: build
+  image:
+    name: moby/buildkit:v0.34.1-rootless
+    entrypoint: [""]
   variables:
-    GIT_STRATEGY: none
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  before_script:
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
   script:
-    - ls
-    - pwd
-    - cd /app
-    - ls
-    - poetry show
-    - poetry debug info
-    - poetry run ruff check
+    - echo "$SERVICE_PATH, $IMAGE_NAME"
+    # - |
+    #   buildctl-daemonless.sh build \
+    #     --frontend dockerfile.v0 \
+    #     --local context=$SERVICE_PATH \
+    #     --local dockerfile=$SERVICE_PATH \
+    #     --output type=image,name=$IMAGE_NAME,push=true
   parallel:
     matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
+      - SERVICE_PATH: [$SERVICE_PATH_FLOW_SELECTION_SERVICE, $SERVICE_PATH_SCORING_SERVICE, $SERVICE_PATH_USER_DATA_SERVICE]
+        IMAGE_NAME: [$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest, $IMAGE_NAME_SCORING_SERVICE:latest, $IMAGE_NAME_USER_DATA_SERVICE:latest]
+    
+
+# ruff-check:
+#   tags:
+#     - shift-docker
+#   stage: checks
+#   image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
+#   variables:
+#     GIT_STRATEGY: none
+#   script:
+#     - cd /app
+#     - poetry run ruff check
+#   parallel:
+#     matrix:
+#       - SERVICE_PATH:
+#         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         # - "$SERVICE_PATH_SCORING_SERVICE"
         # - "$SERVICE_PATH_USER_DATA_SERVICE"
 

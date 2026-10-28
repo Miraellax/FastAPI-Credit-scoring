@@ -46,7 +46,6 @@ docker-build:
 
       - SERVICE_PATH: $SERVICE_PATH_USER_DATA_SERVICE
         IMAGE_NAME: $IMAGE_NAME_USER_DATA_SERVICE
-    
 
 ruff-check:
   tags:

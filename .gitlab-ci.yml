@@ -18,7 +18,7 @@ docker-build:
   rules:
     - changes:
         paths:
-          - "$SERVICE_PATH/**/*"
+          - "**/$SERVICE_PATH/**/*"
         compare_to: 'HEAD~1'
   image:
     name: moby/buildkit:v0.34.1-rootless

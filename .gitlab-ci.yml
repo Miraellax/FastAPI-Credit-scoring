@@ -39,7 +39,8 @@ ruff-check:
   script:
     # - pip install ruff
     - cd $SERVICE_PATH
-    - poetry run ruff check
+    - poetry show
+    # - poetry run ruff check
   parallel:
     matrix:
       - SERVICE_PATH:

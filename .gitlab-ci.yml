@@ -36,8 +36,9 @@ ruff-check:
     - shift-docker
   stage: checks
   image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
+  variables:
+    GIT_STRATEGY: none
   script:
-    # - pip install ruff
     - ls
     - pwd
     - cd /app

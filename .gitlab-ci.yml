@@ -17,7 +17,7 @@ docker-build:
   stage: build
   rules:
     - changes:
-        - $SERVICE_PATH/
+        - $SERVICE_PATH
   image:
     name: moby/buildkit:v0.34.1-rootless
     entrypoint: [""]

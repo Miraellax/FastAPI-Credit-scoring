@@ -17,7 +17,7 @@ docker-build:
     entrypoint: [""]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
-    IMAGE_NAME: $CI_REGISTRY_IMAGE:/flow-selection-service:latest
+    IMAGE_NAME: $CI_REGISTRY_IMAGE/flow-selection-service:latest
     SERVICE_PATH: ./services/flow-selection-service
   before_script:
     - mkdir -p ~/.docker

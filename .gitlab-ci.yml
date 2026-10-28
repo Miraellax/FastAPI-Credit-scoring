@@ -38,6 +38,8 @@ ruff-check:
   image: $CI_REGISTRY_IMAGE/flow-selection-service:latest
   script:
     # - pip install ruff
+    - pwd
+    - ls .
     - poetry run ruff check
   parallel:
     matrix:

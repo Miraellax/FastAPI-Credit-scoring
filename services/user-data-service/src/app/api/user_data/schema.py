@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings
 
 class KafkaSettings(BaseSettings):
     kafka_bootstrap_server: str
-    kafka_topics: dict[str, str]
+    kafka_topic: str
     kafka_consumer_group: str
 
 

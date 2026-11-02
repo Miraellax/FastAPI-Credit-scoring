@@ -7,5 +7,4 @@ data_service:
 
 kafka:
   bootstrap_server: "kafka:29092"
-  topics:
-    scoring_results: "scoring_results"
+  topic: "scoring_results"

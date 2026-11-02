@@ -20,7 +20,7 @@ def get_kafka_config() -> KafkaSettings:
         config = yaml.safe_load(stream)
         return KafkaSettings(
             kafka_bootstrap_server=config["kafka"]["bootstrap_server"],
-            kafka_topics=config["kafka"]["topics"],
+            kafka_topic=config["kafka"]["topic"],
             kafka_consumer_group=config["kafka"]["consumer_group"],
         )
 
@@ -28,7 +28,7 @@ def get_kafka_config() -> KafkaSettings:
 class KafkaConsumer:
     def __init__(self, kafka_config: KafkaSettings):
         self._consumer = AIOKafkaConsumer(
-            *kafka_config.kafka_topics,
+            kafka_config.kafka_topic,
             bootstrap_servers=kafka_config.kafka_bootstrap_server,
             group_id=kafka_config.kafka_consumer_group,
             enable_auto_commit=False,

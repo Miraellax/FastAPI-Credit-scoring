@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
 class KafkaSettings(BaseSettings):
     kafka_bootstrap_server: str
-    kafka_topics: dict[str, str]
+    kafka_topic: str
 
 
 class ProductBase(BaseModel):

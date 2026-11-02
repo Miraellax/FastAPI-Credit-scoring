@@ -48,9 +48,7 @@ async def post_client_and_history(
     }
 
     try:
-        await kafka_producer.send(
-            topic=kafka_config.kafka_topics["scoring_results"], message=body
-        )
+        await kafka_producer.send(topic=kafka_config.kafka_topic, message=body)
         return status.HTTP_201_CREATED
     except Exception as err:
         # Возвращаем OK не смотря на ошибку отправки
@@ -92,9 +90,7 @@ async def post_history(
     }
 
     try:
-        await kafka_producer.send(
-            topic=kafka_config.kafka_topics["scoring_results"], message=body
-        )
+        await kafka_producer.send(topic=kafka_config.kafka_topic, message=body)
         return status.HTTP_201_CREATED
     except Exception as err:
         # Возвращаем OK не смотря на ошибку отправки

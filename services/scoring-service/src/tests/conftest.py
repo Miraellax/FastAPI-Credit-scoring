@@ -148,7 +148,7 @@ def get_mock_settings():
 
 @pytest.fixture(scope="module")
 def get_mock_kafka_settings():
-    return KafkaSettings(kafka_bootstrap_server="", kafka_topics={"scoring_results": "scoring_results"})
+    return KafkaSettings(kafka_bootstrap_server="", kafka_topic="scoring_results")
 
 
 @pytest.fixture(scope="module")

@@ -16,7 +16,7 @@ def get_kafka_config() -> KafkaSettings:
         config = yaml.safe_load(stream)
         return KafkaSettings(
             kafka_bootstrap_server=config["kafka"]["bootstrap_server"],
-            kafka_topics=config["kafka"]["topics"],
+            kafka_topic=config["kafka"]["topic"],
         )
 
 

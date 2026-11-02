@@ -14,7 +14,7 @@
 
 ```
 DB_USER=shift_user
-DB_PASS=shift_password
+DB_PASSWORD=shift_password
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=data_service

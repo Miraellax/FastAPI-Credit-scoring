@@ -20,6 +20,7 @@ class RedisSettings(BaseSettings):
     timeout: int
     retries_max_attempts: int
     retries_delay: int
+    key_prefix: str
 
 
 class EmploymentType(Enum):

@@ -47,6 +47,7 @@ def get_mock_redis_settings():
         timeout=2,
         retries_delay=1,
         retries_max_attempts=1,
+        key_prefix=""
     )
 
 

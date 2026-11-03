@@ -84,3 +84,144 @@ script:
 ```
 
 Запуск на push и merge request событиях - по умолчанию.
+
+
+## Kubernetes
+Ко всем манифестам добавлен тег:
+```
+  labels:
+    student: belova
+```
+
+### Secrets
+Созданы следующие секреты для хранения данных подключений:
+  - db-credentials-belova (PostgreSQL)
+  - redis-credentials-belova (Redis)
+  - registry-credentials-belova (GitLab Container Registry)
+
+Для скачивания образов в `registry-credentials-belova` записан созданный Deploy Token с правами чтения Container Registry.
+
+### Deployments
+Для управления подами сервисов созданы deployment.yaml с именами:
+  - flow-selection-service-belova
+  - scoring-service-belova
+  - user-data-service-belova
+
+С помощью секрета `registry-credentials-belova` осуществляется чтение и скачивание образов из Container Registry:
+```
+imagePullSecrets:
+  - name: registry-credentials-belova
+```
+
+Переменные окружения (например для получения адреса postgres сервисом user-data-service) устанавливаются с помощью чтения секрета:
+```
+env: 
+  - name: DB_USER
+    valueFrom:
+      secretKeyRef:
+        name: db-credentials-belova
+        key: username
+  - name: DB_PASSWORD
+  ...
+```
+
+Данные конфигурации `config.yaml` передаются с помощью монтирования volume:
+```
+  volumeMounts:
+    - name: config-volume
+      mountPath: app/config.yaml
+      subPath: config.yaml
+...
+  volumes:
+    - name: config-volume
+      configMap:
+        name: app-config-<service name>-belova
+```
+
+### ConfigMaps
+Для каждого сервиса создаются файлы конфигурации с помощью ConfigMap:
+  - app-config-flow-selection-service-belova
+  - app-config-scoring-service-belova
+  - app-config-user-data-service-belova
+
+В качестве адреса сервиса данных используется имя и порт поднимаемого Service - `base_url: "http://user-data-service-belova:8002"`.
+
+Адрес подключения к Redis указан следующим образом: 
+```
+redis:
+  host: "redis-master.infra.svc.cluster.local"
+  port: 6379
+```
+
+Предусмотрены префиксы для топиков Kafka и ключей Redis:
+```
+kafka:
+  ...
+  topic: "belova_scoring_results"
+```
+
+```
+redis:
+  ...
+  key_prefix: "belova:"
+```
+
+### Services
+Для каждого сервиса создается Service:
+  - flow-selection-service-belova
+  - scoring-service-belova
+  - user-data-service-belova
+
+С помощью k8s сервисов и переадресации портов проверяется работа приложения в браузере:
+```
+kubectl port-forward service/flow-selection-service-belova 8000:8000
+```
+
+```
+kubectl port-forward service/scoring-service-belova 8001:8001
+```
+
+```
+kubectl port-forward service/user-data-service-belova 8002:8002
+```
+
+При тестировании сервисы успешно общались между собой и с сервисами Kafka, Redis.
+
+### Jobs
+Для выполнения Alembic миграции в сервисе user-data-service создана Job'a - `user-data-service-migration-belova`.
+
+### Запуск приложения
+Команды описаны относительно `belova@workstation`, в корне которого находится папка `kubernetes` с подпапками сервисов и манифестами.
+
+При этом существуют секреты: `db-credentials-belova`, `redis-credentials-belova`, `registry-credentials-belova`.
+
+1. Выполнить Job миграции alembic - `kubectl apply -f kubernetes/user-data-service/job.yaml`.
+2. Создать ConfigMaps сервисов:
+  ```
+  kubectl apply -f kubernetes/flow-selection-service/configmap.yaml
+  ```
+  ```
+  kubectl apply -f kubernetes/scoring-service/configmap.yaml
+  ```
+  ```
+  kubectl apply -f kubernetes/user-data-service/configmap.yaml
+  ```
+3. Запустить Deployments сервисов:
+  ```
+  kubectl apply -f kubernetes/flow-selection-service/deployment.yaml
+  ```
+  ```
+  kubectl apply -f kubernetes/scoring-service/deployment.yaml
+  ```
+  ```
+  kubectl apply -f kubernetes/user-data-service/deployment.yaml
+  ```
+4. Запустить Service сервиса данных user-data-service - `kubectl apply -f kubernetes/user-data-service/service.yaml`.
+
+5. Опционально - запустить Services остальных сервисов:
+  ```
+  kubectl apply -f kubernetes/flow-selection-service/service.yaml
+  ```
+  ```
+  kubectl apply -f kubernetes/scoring-service/service.yaml
+  ```

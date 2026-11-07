@@ -8,11 +8,21 @@ from .schema import UserData as UserDataSchema
 from .schema import UserDataCreate as UserDataCreateSchema
 
 
-def get_client_data_by_number(
-    db: list[ClientModel], phone_number: PhoneNumberSchema
+def get_client_data_by_phone(
+    db: list[ClientModel], phone: str
 ) -> UserDataSchema | None:
+    """
+    Получение данных профиля клиента из БД по номеру телефона.
+
+    Args:
+        db (list[ClientModel]): Подключение к БД (объект локальной БД).
+        phone (str): Номер телефона клиента.
+
+    Returns:
+        UserDataSchema | None: Схема профиля, если клиент найден в БД, иначе - None.
+    """
     for client in db:
-        if client.phone == phone_number.phone_number:
+        if client.phone == phone:
             return UserDataSchema(
                 id=client.id,
                 phone=PhoneNumberSchema(phone_number=client.phone),
@@ -25,6 +35,16 @@ def get_client_data_by_number(
 
 
 def post_client(db: list[ClientModel], client: UserDataCreateSchema) -> UserDataSchema:
+    """
+    Добавление профиля клиента в БД.
+
+    Args:
+        db (list[ClientModel]): Подключение к БД (объект локальной БД).
+        client (UserDataCreateSchema): Профиль клиента для записи.
+
+    Returns:
+        UserDataSchema: Профиль клиента с обновленными после записи полями.
+    """
     client_model = ClientModel(
         id=len(db),
         phone=client.phone.phone_number,
@@ -46,6 +66,16 @@ def post_client(db: list[ClientModel], client: UserDataCreateSchema) -> UserData
 
 
 def post_history(db: list[HistoryModel], history: HistoryCreateSchema) -> HistorySchema:
+    """
+    Добавление записи кредитной истории в БД.
+
+    Args:
+        db (list[HistoryModel]): Подключение к БД (объект локальной БД).
+        history (HistoryCreateSchema): Кредитная история для записи.
+
+    Returns:
+        HistorySchema: Кредитная история с обновленными после записи полями.
+    """
     history_model = HistoryModel(
         id=len(db),
         owner_id=history.owner_id,
@@ -64,6 +94,16 @@ def post_history(db: list[HistoryModel], history: HistoryCreateSchema) -> Histor
 def get_history_by_owner_id(
     db: list[HistoryModel], client_id: int
 ) -> list[HistorySchema]:
+    """
+    Получение всех записей кредитной истории клиента по id его профиля.
+
+    Args:
+        db (list[HistoryModel]): Подключение к БД (объект локальной БД).
+        client_id (int): Id клиента.
+
+    Returns:
+        list[HistorySchema]: Список схем кредитных историй клиента.
+    """
     result = []
     for history in (HistorySchema.model_validate(history) for history in db):
         if history.owner_id == client_id:

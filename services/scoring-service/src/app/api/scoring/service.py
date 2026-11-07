@@ -7,7 +7,7 @@ from fastapi import Depends
 
 from ...database import get_db_clients_connection, get_db_histories_connection
 from .dao import (
-    get_client_data_by_number,
+    get_client_data_by_phone,
     get_history_by_owner_id,
     post_client,
     post_history,
@@ -315,7 +315,9 @@ def get_get_client_by_number(
     def get_client_by_number(
         phone_number: PhoneNumberSchema,
     ) -> tuple[UserDataSchema | None, list[HistorySchema] | None]:
-        client_data = get_client_data_by_number(db=clients, phone_number=phone_number)
+        client_data = get_client_data_by_phone(
+            db=clients, phone=phone_number.phone_number
+        )
         client_history = None
 
         if client_data is not None:

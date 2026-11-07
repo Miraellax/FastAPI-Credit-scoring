@@ -339,7 +339,6 @@ def test_get_pioneer_score_product_all_products_rejected(
     assert result is None
 
 
-# no product = rejected / yes product = accepted
 @pytest.mark.parametrize(
     "product, expected",
     (
@@ -752,7 +751,6 @@ def test_get_repeater_score_product_all_products_rejected(
     assert result is None
 
 
-# no product = rejected / yes product = accepted
 @pytest.mark.parametrize(
     "product, expected",
     (

@@ -10,7 +10,7 @@ from app.api.scoring.schema import HistoryCreate as HistoryCreateSchema
 from app.api.scoring.dao import (
     post_client,
     post_history,
-    get_client_data_by_number,
+    get_client_data_by_phone,
     get_history_by_owner_id,
 )
 from app.api.scoring.schema import EmploymentType
@@ -29,21 +29,21 @@ def test_post_client_successful(mock_pioneer_client_db):
     assert isinstance(result, UserDataSchema)
 
 
-def test_get_client_data_by_number_successful(mock_repeater_client_db):
+def test_get_client_data_by_phone_successful(mock_repeater_client_db):
     phone_number = PhoneNumberSchema(phone_number="70000000001")
 
-    result = get_client_data_by_number(
-        db=mock_repeater_client_db, phone_number=phone_number
+    result = get_client_data_by_phone(
+        db=mock_repeater_client_db, phone=phone_number.phone_number
     )
 
     assert isinstance(result, UserDataSchema)
 
 
-def test_get_client_data_by_number_not_found(mock_repeater_client_db):
+def test_get_client_data_by_phone_not_found(mock_repeater_client_db):
     phone_number = PhoneNumberSchema(phone_number="71111111111")
 
-    result = get_client_data_by_number(
-        db=mock_repeater_client_db, phone_number=phone_number
+    result = get_client_data_by_phone(
+        db=mock_repeater_client_db, phone=phone_number.phone_number
     )
 
     assert result is None

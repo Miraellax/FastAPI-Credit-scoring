@@ -36,7 +36,7 @@ def test_get_all_products_pioneer_3(mock_pioneer_product_db):
     assert len(result) == 3
 
 
-def test_get_all_products_repeater_2(mock_repeater_product_db):
+def test_get_all_products_repeater_3(mock_repeater_product_db):
     result = get_all_products(db=mock_repeater_product_db)
 
-    assert len(result) == 2
+    assert len(result) == 3

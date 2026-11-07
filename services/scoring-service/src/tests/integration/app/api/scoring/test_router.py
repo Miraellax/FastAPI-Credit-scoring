@@ -167,9 +167,6 @@ def test_post_get_pioneer_client_scoring_unprocessable_content(test_client, user
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-# TODO add repeater tests
-
-
 @pytest.mark.parametrize(
     "phone_number, expected_product_name",
     (
@@ -246,7 +243,6 @@ def test_post_get_repeater_client_scoring_successful(
 )
 def test_post_get_repeater_client_scoring_empty_products(test_client, phone_number):
     body = {"phone_number": {"phone_number": phone_number}, "products": []}
-
     response = test_client.post("/api/scoring/repeater", json=body)
 
     assert response.status_code == status.HTTP_200_OK

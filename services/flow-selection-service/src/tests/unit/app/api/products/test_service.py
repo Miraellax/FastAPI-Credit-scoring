@@ -31,7 +31,7 @@ def test_resolve_flow(phone_number, expected, mock_client_db):
 @pytest.mark.parametrize(
     "flow_type, expected",
     (
-        pytest.param(FlowType.REPEATER, 2, id="repeater"),
+        pytest.param(FlowType.REPEATER, 3, id="repeater"),
         pytest.param(FlowType.PIONEER, 3, id="pioneer"),
     ),
 )

@@ -1,6 +1,7 @@
 variables:
   SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
   SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
+  SERVICE_PATH_USER_DATA_SERVICE: "./services/user-data-service"
 
 stages:
   - build
@@ -21,6 +22,7 @@ ruff-check:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_SCORING_SERVICE"
+        - "$SERVICE_PATH_USER_DATA_SERVICE"
 
 ruff-format:
   tags:
@@ -36,6 +38,7 @@ ruff-format:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_SCORING_SERVICE"
+        - "$SERVICE_PATH_USER_DATA_SERVICE"
 
 mypy-check:
   tags:
@@ -54,6 +57,7 @@ mypy-check:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_SCORING_SERVICE"
+        - "$SERVICE_PATH_USER_DATA_SERVICE"
 
 pytest-tests:
   tags:
@@ -72,3 +76,4 @@ pytest-tests:
       - SERVICE_PATH:
         - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
         - "$SERVICE_PATH_SCORING_SERVICE"
+        - "$SERVICE_PATH_USER_DATA_SERVICE"

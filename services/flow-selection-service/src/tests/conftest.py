@@ -54,6 +54,13 @@ def mock_repeater_product_db() -> list[Product]:
             term_days=90,
             interest_rate_daily=1.6,
         ),
+        Product(
+            id=2,
+            name="PrimeCredit",
+            max_amount=150000,
+            term_days=120,
+            interest_rate_daily=1.4,
+        ),
     ]
 
 

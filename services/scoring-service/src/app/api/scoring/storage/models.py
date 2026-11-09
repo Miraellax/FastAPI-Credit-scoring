@@ -2,6 +2,18 @@ from datetime import date
 
 
 class Client:
+    """
+    Модель профиля клиента.
+
+    Attributes:
+        id (int): Уникальный идентификатор.
+        phone (str): Номер телефона.
+        age (int): Возраст.
+        monthly_income (int): Ежемесячный доход (в копейках).
+        employment_type (str): Тип трудоустройства.
+        has_property (bool): True - имеет недвижимость, False - не имеет.
+    """
+
     def __init__(
         self,
         id: int,
@@ -12,14 +24,14 @@ class Client:
         has_property: bool,
     ):
         """
-        Модель профиля клиента.
+        Инициализация модели.
 
         Args:
             id (int): Уникальный идентификатор.
             phone (str): Номер телефона.
             age (int): Возраст.
             monthly_income (int): Ежемесячный доход (в копейках).
-            employment_type (str): Тип трудоустройства.
+            employment_type (str): Тип занятости.
             has_property (bool): True - имеет недвижимость, False - не имеет.
         """
         self.id = id
@@ -31,6 +43,17 @@ class Client:
 
 
 class Product:
+    """
+    Модель кредитного продукта.
+
+    Attributes:
+        id (int): Уникальный идентификатор.
+        name (str): Название.
+        max_amount (int): Максимальная сумма кредита (в копейках).
+        term_days (int): Срок кредита.
+        interest_rate_daily (float): Ежедневная процентная ставка.
+    """
+
     def __init__(
         self,
         id: int,
@@ -40,13 +63,13 @@ class Product:
         interest_rate_daily: float,
     ):
         """
-        Модель кредитного продукта.
+        Инициализация модели.
 
         Args:
             id (int): Уникальный идентификатор.
             name (str): Название.
             max_amount (int): Максимальная сумма кредита (в копейках).
-            term_days (int): Срок кредита.
+            term_days (int): Срок кредита в днях.
             interest_rate_daily (float): Ежедневная процентная ставка.
         """
         self.id = id
@@ -57,6 +80,22 @@ class Product:
 
 
 class History:
+    """
+    Модель записи кредитной истории.
+
+    Attributes:
+        loan_id (str): Уникальный идентификатор формата \
+            "loan_{номер телефона владельца}_{временная метка выдачи}"
+        owner_id (int): Идентификатор профиля владельца.
+        product_name (str): Название кредитного продукта.
+        amount (int): Сумма кредита.
+        issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
+        term_days (int): Срок кредита.
+        status (str): Статус кредита.
+        close_date (date | None): Дата закрытия кредита в формате "YYYY-MM-DD" \
+            (None, если кредит не закрыт).
+    """
+
     def __init__(
         self,
         id: int,
@@ -65,21 +104,21 @@ class History:
         amount: int,
         issue_date: date,
         term_days: int,
-        status: bool,
+        status: str,
         close_date: date | None,
     ):
         """
-        Модель записи кредитной истории клиента.
+        Инициализация модели.
 
         Args:
             loan_id (str): Уникальный идентификатор формата \
-            "loan_{номер телефона владельца}_{временная метка выдачи}"
+                "loan_{номер телефона владельца}_{временная метка выдачи}"
             owner_id (int): Идентификатор профиля владельца.
             product_name (str): Название кредитного продукта.
             amount (int): Сумма кредита.
             issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
             term_days (int): Срок кредита.
-            status (bool): Статус кредита.
+            status (str): Статус кредита.
             close_date (date | None): Дата закрытия кредита \
                 (None, если кредит не закрыт).
         """

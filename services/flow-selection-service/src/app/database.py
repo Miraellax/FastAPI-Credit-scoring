@@ -1,4 +1,4 @@
-from .api.products.models import Client, Product
+from .api.products.storage.models import Product
 
 products_pioneer = [
     Product(
@@ -51,15 +51,20 @@ products_repeater = [
 
 
 def get_db_products_pioneer_connection() -> list[Product]:
+    """
+    Получение списка продуктов pioneer клиента.
+
+    Returns:
+        list[Product]: Список продуктов.
+    """
     return products_pioneer
 
 
 def get_db_products_repeater_connection() -> list[Product]:
+    """
+    Получение списка продуктов repeater клиента.
+
+    Returns:
+        list[Product]: Список продуктов.
+    """
     return products_repeater
-
-
-clients = [Client(id=0, phone_number="71234567890")]
-
-
-def get_db_clients_connection() -> list[Client]:
-    return clients

@@ -83,7 +83,6 @@ def mock_history_db():
         ),
     ]
 
-
-@pytest.fixture
+@pytest.fixture(scope="module")
 def test_client():
     return TestClient(app)

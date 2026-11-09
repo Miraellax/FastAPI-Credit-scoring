@@ -1,20 +1,48 @@
 import pytest
-from fastapi import status
+import json
+from fastapi import status, Response
+from requests.exceptions import RetryError
 
-from app.api.products.schema import FlowType
+from app.api.products.domain.schema import FlowType
+from app.service import app
+from app.api.products.domain.service import get_data_service_config, get_user_data_session
 
 
 @pytest.mark.parametrize(
-    "phone_number, expected_flow_type, expected_product_length",
+    "check_user_status, expected_flow_type, expected_product_length",
     (
-        pytest.param("71234567890", FlowType.REPEATER, 3, id="repeater"),
-        pytest.param("70000000000", FlowType.PIONEER, 3, id="pioneer"),
+        pytest.param(200, FlowType.REPEATER, 3, id="repeater"),
+        pytest.param(404, FlowType.PIONEER, 3, id="pioneer"),
     ),
 )
 def test_post_get_products_successful(
-    test_client, phone_number, expected_flow_type, expected_product_length
+    test_client,
+    check_user_status,
+    expected_flow_type,
+    expected_product_length,
+    get_mock_settings,
+    mock_get_user_data_response,
 ):
-    body = {"phone_number": {"phone_number": phone_number}}
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return Response(
+                content=json.dumps(mock_get_user_data_response),
+                status_code=check_user_status,
+            )
+
+        def put(self, *args, **kwargs):
+            return Response(content="{}", status_code=201)
+
+    body = {
+        "phone": {
+            "phone_number": "70123456789"
+        }
+    }
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
 
     response = test_client.post("/api/products", json=body)
 
@@ -23,8 +51,36 @@ def test_post_get_products_successful(
     assert len(response.json()["available_products"]) == expected_product_length
 
 
-def test_post_get_products_unproccesable_input(test_client):
-    body = {"phone_number": {"phone_number": "aboba"}}
+def test_post_get_products_service_unavailable_get_client(
+    test_client, get_mock_settings
+):
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            raise RetryError()
+
+    body = {
+        "phone": {
+            "phone_number": "70123456789"
+        }
+    }
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
+
+    result = test_client.post("/api/products", json=body)
+    assert result.status_code == 500
+
+
+def test_post_get_products_unproccesable_input(test_client, get_mock_settings):
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+
+    body = {
+        "phone": {
+            "phone_number": "aboba"
+        }
+    }
 
     response = test_client.post("/api/products", json=body)
 

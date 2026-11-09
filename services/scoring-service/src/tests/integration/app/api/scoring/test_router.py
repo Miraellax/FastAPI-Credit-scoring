@@ -1,7 +1,10 @@
 import pytest
+import json
 from fastapi import status
 
-from app.api.scoring.service import ScoringDecisionType
+from app.api.scoring.domain.service import ScoringDecisionType
+from app.service import app
+from app.api.scoring.domain.service import get_data_service_config, get_user_data_session
 
 
 @pytest.mark.parametrize(
@@ -43,7 +46,10 @@ from app.api.scoring.service import ScoringDecisionType
     ),
 )
 def test_post_get_pioneer_client_scoring_successful(
-    test_client, user_data, expected_product_name
+    test_client,
+    user_data,
+    expected_product_name,
+    get_mock_settings,
 ):
     body = {
         "user_data": user_data,
@@ -71,7 +77,22 @@ def test_post_get_pioneer_client_scoring_successful(
             },
         ],
     }
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return MockUserDataServiceResponse(404) # type: ignore [no-untyped-call]
+        def put(self, *args, **kwargs):
+            return MockUserDataServiceResponse(201) # type: ignore [no-untyped-call]
+    class MockUserDataServiceResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+        def json(self):
+            return None
 
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
     response = test_client.post("/api/scoring/pioneer", json=body)
 
     assert response.status_code == status.HTTP_200_OK
@@ -114,7 +135,25 @@ def test_post_get_pioneer_client_scoring_successful(
         ),
     ),
 )
-def test_post_get_pioneer_client_scoring_empty_products(test_client, user_data):
+def test_post_get_pioneer_client_scoring_empty_products(test_client,
+                                                        user_data,
+                                                        get_mock_settings):
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return MockUserDataServiceResponse(404) # type: ignore [no-untyped-call]
+        def put(self, *args, **kwargs):
+            return MockUserDataServiceResponse(201) # type: ignore [no-untyped-call]
+    class MockUserDataServiceResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+        def json(self):
+            return None
+
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
     body = {"user_data": user_data, "products": []}
 
     response = test_client.post("/api/scoring/pioneer", json=body)
@@ -159,7 +198,11 @@ def test_post_get_pioneer_client_scoring_empty_products(test_client, user_data):
         ),
     ),
 )
-def test_post_get_pioneer_client_scoring_unprocessable_content(test_client, user_data):
+def test_post_get_pioneer_client_scoring_unprocessable_content(test_client,
+                                                               user_data,
+                                                               get_mock_settings):
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+
     body = {"user_data": user_data, "products": []}
 
     response = test_client.post("/api/scoring/pioneer", json=body)
@@ -168,30 +211,71 @@ def test_post_get_pioneer_client_scoring_unprocessable_content(test_client, user
 
 
 @pytest.mark.parametrize(
-    "phone_number, expected_product_name",
+    "user_data, expected_product_name",
     (
         pytest.param(
-            "70000000004",
+            {
+                "client": {
+                    "age": 18,
+                    "monthly_income": 50000,
+                    "employment_type": "Freelance",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000004"
+                    },
+                    "id": 1
+                },
+                "history": []
+            },
             "LoyaltyLoan",
             id="loyaltyloan",
         ),
         pytest.param(
-            "70000000005",
+            {
+                "client": {
+                    "age": 18,
+                    "monthly_income": 50000,
+                    "employment_type": "Full_time",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000005"
+                    },
+                    "id": 1
+                },
+                "history": []
+            },
             "AdvantagePlus",
             id="advantageplus",
         ),
         pytest.param(
-            "70000000006",
+            {
+                "client": {
+                    "age": 26,
+                    "monthly_income": 50000,
+                    "employment_type": "Full_time",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000006"
+                    },
+                    "id": 2
+                },
+                "history": []
+            },
             "PrimeCredit",
             id="primecredit",
         ),
     ),
 )
 def test_post_get_repeater_client_scoring_successful(
-    test_client, phone_number, expected_product_name
+    test_client,
+    user_data,
+    expected_product_name,
+    get_mock_settings
 ):
     body = {
-        "phone_number": {"phone_number": phone_number},
+        "phone_number": {
+            "phone_number": user_data["client"]["phone"]["phone_number"]
+        },
         "products": [
             {
                 "name": "LoyaltyLoan",
@@ -216,6 +300,22 @@ def test_post_get_repeater_client_scoring_successful(
             },
         ],
     }
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return MockUserDataServiceResponse(200) # type: ignore [no-untyped-call]
+        def put(self, *args, **kwargs):
+            return MockUserDataServiceResponse(201) # type: ignore [no-untyped-call]
+    class MockUserDataServiceResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+        def json(self):
+            return user_data
+
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
 
     response = test_client.post("/api/scoring/repeater", json=body)
 
@@ -225,24 +325,77 @@ def test_post_get_repeater_client_scoring_successful(
 
 
 @pytest.mark.parametrize(
-    "phone_number",
+    "user_data",
     (
         pytest.param(
-            "70000000004",
+            {
+                "client": {
+                    "age": 18,
+                    "monthly_income": 50000,
+                    "employment_type": "Freelance",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000004"
+                    },
+                    "id": 1
+                },
+                "history": []
+            },
             id="loyaltyloan",
         ),
         pytest.param(
-            "70000000005",
+            {
+                "client": {
+                    "age": 18,
+                    "monthly_income": 50000,
+                    "employment_type": "Full_time",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000005"
+                    },
+                    "id": 1
+                },
+                "history": []
+            },
             id="advantageplus",
         ),
         pytest.param(
-            "70000000006",
+            {
+                "client": {
+                    "age": 26,
+                    "monthly_income": 50000,
+                    "employment_type": "Full_time",
+                    "has_property": True,
+                    "phone": {
+                        "phone_number": "70000000006"
+                    },
+                    "id": 2
+                },
+                "history": []
+            },
             id="primecredit",
         ),
     ),
 )
-def test_post_get_repeater_client_scoring_empty_products(test_client, phone_number):
-    body = {"phone_number": {"phone_number": phone_number}, "products": []}
+def test_post_get_repeater_client_scoring_empty_products(test_client, user_data, get_mock_settings):
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return MockUserDataServiceResponse(200)  # type: ignore [no-untyped-call]
+        def put(self, *args, **kwargs):
+            return MockUserDataServiceResponse(201)  # type: ignore [no-untyped-call]
+    class MockUserDataServiceResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+        def json(self):
+            return user_data
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
+
+    body = {"phone_number": {"phone_number": user_data["client"]["phone"]["phone_number"]}, "products": []}
+     
     response = test_client.post("/api/scoring/repeater", json=body)
 
     assert response.status_code == status.HTTP_200_OK
@@ -265,9 +418,20 @@ def test_post_get_repeater_client_scoring_empty_products(test_client, phone_numb
         ),
     ),
 )
-def test_post_get_repeater_client_scoring_unprocessable_content(
-    test_client, phone_number, expected
-):
+def test_post_get_repeater_client_scoring_error(test_client, phone_number, expected, get_mock_settings):
+    class MockUserDataServiceSession:
+        def get(self, *args, **kwargs):
+            return MockUserDataServiceResponse(404) # type: ignore [no-untyped-call]
+    class MockUserDataServiceResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+
+
+    app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
+    app.dependency_overrides[get_user_data_session] = lambda: (
+        MockUserDataServiceSession()
+    )
+
     body = {"phone_number": {"phone_number": phone_number}, "products": []}
 
     response = test_client.post("/api/scoring/repeater", json=body)

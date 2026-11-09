@@ -1,0 +1,6 @@
+data_service:
+  base_url: "http://127.0.0.1:8002"
+  timeout: 5
+  retries:
+    max_attempts: 2
+    delay: 1

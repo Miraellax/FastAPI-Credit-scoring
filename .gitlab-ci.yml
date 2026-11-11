@@ -102,11 +102,11 @@ pytest-tests:
   services:
      - postgres:17
   variables:
-    DB_USER: shift_user
-    DB_PASSWORD: shift_password
+    DB_USER: test
+    DB_PASSWORD: test
     DB_HOST: postgres
     DB_PORT: 5432
-    DB_NAME: data_service
+    DB_NAME: test
     POSTGRES_DB: test
     POSTGRES_USER: test
     POSTGRES_PASSWORD: test

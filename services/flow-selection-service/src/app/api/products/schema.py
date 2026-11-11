@@ -73,7 +73,7 @@ class PhoneNumber(BaseModel):
         return self
 
 
-# Базовый класс данных профиля с изменяемыми данными  # noqa: RUF003
+# Базовый класс данных профиля с изменяемыми данными
 # Поля используются для остальных UserData классов
 # Client в БД
 class UserDataEditable(BaseModel):

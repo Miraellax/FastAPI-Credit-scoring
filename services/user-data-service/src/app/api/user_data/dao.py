@@ -25,7 +25,7 @@ async def get_employment_type_id(db: AsyncSession, employment_type: str) -> int 
     if employment is None:
         return None
 
-    return employment[0].id
+    return employment[0].id  # type: ignore[no-any-return]
 
 
 async def get_employment_type_by_id(db: AsyncSession, id: int) -> str | None:
@@ -35,7 +35,7 @@ async def get_employment_type_by_id(db: AsyncSession, id: int) -> str | None:
     if employment is None:
         return None
 
-    return employment[0].employment_type
+    return employment[0].employment_type  # type: ignore[no-any-return]
 
 
 async def get_client_data_by_number(

@@ -276,3 +276,66 @@ REVISION        UPDATED                         STATUS          CHART           
 1               Thu Nov  5 17:07:50 2026        superseded      flow-selection-service-0.1.0    1.0.0           Install complete
 2               Thu Nov  5 18:31:29 2026        deployed        flow-selection-service-0.1.0    1.0.0           Upgrade complete
 ```
+
+## Мониторинг
+Для отслеживания состояния сервисов добавлены следующие инструменты мониторинга:
+  - Prometheus - сбор метрик работы сервисов
+  - Grafana - графики по собранным метрикам
+  - Jaeger - трейсинг запросов между сервисами приложения
+
+### Prometheus + Grafana
+В Grafana для каждого сервиса добавлен тег с его названием (`flow-selection-service`, `scoring-service`, `user-data-service`), позволяющий отображать на графиках дашборда метрики выбранных сервисов.
+
+В основном для графиков и таблиц используются метрики сервисов, попадающие в выбранный на дашборде временной промежуток (с помощью `[$__range]`).
+
+Конфигурация созданного дашборда сохранена в файл - `homework\config\grafana\provisioning\dashboards\Homework - Belova-1794389116590.json`.
+
+#### Rate
+Для отслеживания частоты запросов к сервисам созданы следующие графики:
+1. Средняя частота запросов (по эндпоинтам)
+
+![alt text](docs/R_average_rps.PNG)
+
+2. Общее количество запросов (по эндпоинтам)
+
+![alt text](docs/R_total_service_requests.PNG)
+
+#### Errors
+Для отслеживания ошибок созданы следующие графики:
+1. Количество 500-х ошибок (по сервисам)
+
+![alt text](docs/E_error_info_5xx.PNG)
+
+2. Информация о статусах запросов сервисов (включая успешные запросы и ошибки валидации)
+
+![alt text](docs/E_status_info.PNG)
+
+#### Duration
+Для отслеживания времени выполнения запросов созданы следующие графики:
+1. Среднее время выполнение запроса (по эндпоинтам)
+
+![alt text](docs/D_average_request_duration.PNG)
+
+2. Оценка времени ответа для 95% всех запросов к сервису (по эндпоинтам)
+
+![alt text](docs/D_duration_histogram.PNG)
+
+### Jaeger traces
+Для отслеживания общения сервисов между собой и между Kafka, Redis, Postgres добавлен opentelemetry трейсинг, отправляемый в сервис Jaeger.
+
+Отслеживаются следующие сценарии работы приложения:
+1. Запрос продуктов repeater/pioneer клиента
+    1. Запрос продуктов в `flow-selection-service`
+    2. Проверка/установка значения в `redis`
+    3. Запрос продуктов в `user-data-service`
+    4. Запрос продуктов в `postgres` 
+    5. Возвращение данных в `flow-selection-service`
+
+Пример полученного трейса в файле - `homework\docs\traces-flow-selection-service-1794425988981.json`.
+
+2. Скоринг и запись клиента/кредитной истории
+    1. Запрос создания профиля/истории в `scoring-service`
+    2. Отправка сообщения в `Kafka`
+    3. Обработка сообщения и создание профиля/истории в `user-data-service`
+
+Пример полученного трейса в файле - `homework\docs\traces-scoring-service-1794425958877.json`.

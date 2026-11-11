@@ -51,7 +51,7 @@ class PhoneNumber(BaseModel):
         return self
 
 
-# Базовый класс данных профиля с изменяемыми данными  # noqa: RUF003
+# Базовый класс данных профиля с изменяемыми данными
 # Поля используются для остальных UserData классов
 # Client в БД
 class UserDataEditable(BaseModel):
@@ -92,7 +92,7 @@ class ProductStatuses(Enum):
     CLOSED = False
 
 
-# Базовый класс данных истории кредита с изменяемыми данными  # noqa: RUF003
+# Базовый класс данных истории кредита с изменяемыми данными
 # Поля используются для остальных History классов
 class HistoryEditable(BaseModel):
     loan_id: str  # loan_{phone}_{timestamp}

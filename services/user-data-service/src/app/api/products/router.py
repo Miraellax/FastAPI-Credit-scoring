@@ -3,17 +3,19 @@ from collections.abc import Callable, Coroutine, Sequence
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
+from opentelemetry import trace
 
 from .schema import FlowType, GetProductsResult
 from .schema import Product as ProductSchema
 from .service import get_get_flow_products
 
+tracer = trace.get_tracer(__name__)
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
 
 
-@router.get("/", response_model=GetProductsResult)
+@router.get("", response_model=GetProductsResult)
 async def get_products(
     flow_type: FlowType,
     get_flow_products: Annotated[
@@ -21,9 +23,14 @@ async def get_products(
         Depends(get_get_flow_products),
     ],
 ) -> GetProductsResult:
+    endpoint_data = "GET api/products"
     # Получение продуктов
-    products = await get_flow_products(flow_type)
+    with tracer.start_as_current_span("get_products") as span:
+        span.set_attribute("endpoint", endpoint_data)
+        span.add_event("getting_products")
 
-    result = GetProductsResult(products=products)
+        products = await get_flow_products(flow_type)
 
-    return result  # noqa: RET504
+        result = GetProductsResult(products=products)
+
+        return result  # noqa: RET504

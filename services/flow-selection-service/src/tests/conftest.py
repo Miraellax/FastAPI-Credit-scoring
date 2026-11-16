@@ -1,11 +1,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.products.storage.models import Product
-from app.service import app
-from app.api.products.domain.schema import Settings, EmploymentType
-from app.api.products.domain.schema import UserDataCreate as UserDataCreateSchema
-from app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.products.storage.models import Product
+from src.app.api.products.domain.schema import Settings
+
+from src.app.service import app
 
 
 @pytest.fixture

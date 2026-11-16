@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from datetime import date
 
-from app.service import app
-from app.api.user_data.storage.models import Client, History
+from src.app.service import app
+from src.app.api.user_data.storage.models import Client, History
 
 
 @pytest.fixture(scope="function")
@@ -82,6 +82,7 @@ def mock_history_db():
             close_date=date(2026, 10, 1),
         ),
     ]
+
 
 @pytest.fixture(scope="module")
 def test_client():

@@ -3,6 +3,7 @@ from decimal import Decimal
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic_settings import BaseSettings
 
 
 class EmploymentType(Enum):
@@ -13,6 +14,21 @@ class EmploymentType(Enum):
     FULLTIME = "Full_time"
     FREELANCE = "Freelance"
     UNEMPLOYED = "Unemployed"
+
+
+class KafkaSettings(BaseSettings):
+    """
+    Настройки для работы с Kafka.
+
+    Attributes:
+        bootstrap_server (str): Адрес подключения к Kafka.
+        topic (str): Топик Kafka для получения сообщений.
+        consumer_group (str): Консъюмер группа.
+    """
+
+    bootstrap_server: str
+    topic: str
+    consumer_group: str
 
 
 class ProductBase(BaseModel):
@@ -56,11 +72,6 @@ class PhoneNumber(BaseModel):
     Attributes:
         phone_number (str): Номер телефона, должен начинаться на "7" \
             и состоять из 11 цифр.
-
-    Raises:
-        ValueError: Содержит символы кроме цифр.
-        ValueError: Состоит не из 11 цифр.
-        ValueError: Начинается не на "7".
     """
 
     phone_number: str
@@ -85,10 +96,6 @@ class UserDataEditable(BaseModel):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     age: int
@@ -119,10 +126,6 @@ class UserDataBase(UserDataEditable):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     phone: PhoneNumber
@@ -138,10 +141,6 @@ class UserDataCreate(UserDataBase):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
 
@@ -156,10 +155,6 @@ class UserData(UserDataBase):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     id: int
@@ -186,9 +181,6 @@ class HistoryEditable(BaseModel):
         status: (ProductStatuses): Статус кредита.
         close_date (date | None): Дата закрытия кредита в формате "YYYY-MM-DD"\
             (None, если кредит не закрыт).
-    Raises:
-        ValueError: Закрытый кредит должен иметь дату закрытия.
-        ValueError: Открытый кредит не может иметь дату закрытия.
     """
 
     loan_id: str
@@ -219,13 +211,6 @@ class HistoryBase(HistoryEditable):
         amount (int): Сумма кредита.
         issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
         term_days (int): Срок кредита.
-
-    Raises:
-        ValueError: Закрытый кредит должен иметь дату закрытия.
-        ValueError: Открытый кредит не может иметь дату закрытия.
-        ValueError: Дата закрытия кредита должна быть не раньше даты открытия.
-        ValueError: Длительность кредита должна быть положительным числом.
-        ValueError: Сумма кредита должна быть положительным числом.
     """
 
     owner_id: int
@@ -270,13 +255,6 @@ class HistoryCreate(HistoryBase):
         amount (int): Сумма кредита.
         issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
         term_days (int): Срок кредита.
-
-    Raises:
-        ValueError: Закрытый кредит должен иметь дату закрытия.
-        ValueError: Открытый кредит не может иметь дату закрытия.
-        ValueError: Дата закрытия кредита должна быть не раньше даты открытия.
-        ValueError: Длительность кредита должна быть положительным числом.
-        ValueError: Сумма кредита должна быть положительным числом.
     """
 
 
@@ -295,13 +273,6 @@ class History(HistoryBase):
         amount (int): Сумма кредита.
         issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
         term_days (int): Срок кредита.
-
-    Raises:
-        ValueError: Закрытый кредит должен иметь дату закрытия.
-        ValueError: Открытый кредит не может иметь дату закрытия.
-        ValueError: Дата закрытия кредита должна быть не раньше даты открытия.
-        ValueError: Длительность кредита должна быть положительным числом.
-        ValueError: Сумма кредита должна быть положительным числом.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -322,18 +293,12 @@ class GetUserDataResult(BaseModel):
 
 class PutUserDataRequest(BaseModel):
     """
-    Схема запроса на создание или редактирование профиля клиента \
-        и его кредитной истории.
+    Схема запроса на создание/редактирование профиля клиента и его кредитной истории.
 
     Attributes:
         phone (PhoneNumber): Номер телефона клиента.
-        profile (UserDataEditable | None = None): Данные профиля клиента \
-            для создания/редактирования.
-        loan_entry (History | HistoryEditable | None = None): Данные записи \
-            кредитной истории для создания/редактирования.
-    Raises:
-        ValueError: Должно присутствовать хотя бы одно или оба поля: \
-                             profile, loan_entry.
+        profile (UserDataEditable | None = None): Данные профиля клиента.
+        loan_entry (History | HistoryEditable | None = None): Данные кредитной истории.
     """
 
     phone: PhoneNumber

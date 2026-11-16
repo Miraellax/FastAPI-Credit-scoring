@@ -94,11 +94,6 @@ class PhoneNumber(BaseModel):
     Attributes:
         phone_number (str): Номер телефона, должен начинаться на "7" \
             и состоять из 11 цифр.
-
-    Raises:
-        ValueError: Содержит символы кроме цифр.
-        ValueError: Состоит не из 11 цифр.
-        ValueError: Начинается не на "7".
     """
 
     phone_number: str
@@ -123,10 +118,6 @@ class UserDataEditable(BaseModel):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     age: int
@@ -157,10 +148,6 @@ class UserDataBase(UserDataEditable):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     phone: PhoneNumber
@@ -176,10 +163,6 @@ class UserDataCreate(UserDataBase):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
 
@@ -194,10 +177,6 @@ class UserData(UserDataBase):
         monthly_income (int): Ежемесячный доход (в копейках).
         employment_type (EmploymentType): Тип занятости.
         has_property (bool): True - имеет недвижимость, False - не имеет.
-
-    Raises:
-        ValueError: Возраст должен быть числом больше 0 и меньше 120.
-        ValueError: Ежемесячный доход должен быть положительным числом.
     """
 
     id: int
@@ -207,13 +186,11 @@ class UserData(UserDataBase):
 
 class FlowSelectionResult(BaseModel):
     """
-    Схема ответа с результатом определения сценария обработки клиента \
-        и списком подходящих продуктов.
+    Схема ответа с полученным типом клиента и списком подходящих продуктов.
 
     Attributes:
         flow_type (FlowType): Тип сценария обработки клиента.
-        available_products (list[Product]): Продукты, доступные клиенту \
-            при выбранном сценарии обработки.
+        available_products (list[Product]): Продукты, доступные типу клиента.
     """
 
     flow_type: FlowType
@@ -222,7 +199,7 @@ class FlowSelectionResult(BaseModel):
 
 class FlowSelectionRequest(BaseModel):
     """
-    Схема запроса для определения сценария обработки клиента.
+    Схема запроса для определения типа клиента и доступных продуктов.
 
     Attributes:
         phone (PhoneNumber): Номер телефона клиента.

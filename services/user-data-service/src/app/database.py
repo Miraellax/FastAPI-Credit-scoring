@@ -1,6 +1,6 @@
 from datetime import date
 
-from .api.user_data.storage.models import Client, History
+from src.app.api.user_data.storage.models import Client, History
 
 clients = [
     Client(

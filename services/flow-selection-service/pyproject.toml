@@ -16,7 +16,8 @@ dependencies = [
     "types-requests (>=2.33.0.20261006,<3.0.0.0)",
     "urllib3 (>=2.8.0,<3.0.0)",
     "pyyaml (>=6.0.3,<7.0.0)",
-    "requests (>=2.34.2,<3.0.0)"
+    "requests (>=2.34.2,<3.0.0)",
+    "pytest-asyncio (>=1.5.0,<2.0.0)"
 ]
 
 [tool.poetry]
@@ -24,7 +25,7 @@ package-mode = false
 
 [tool.pytest]
 minversion = "9.1"
-pythonpath = ["src"]
+pythonpath = ["."]
 addopts = ["-ra", "-q"]
 
 [tool.ruff]
@@ -107,13 +108,10 @@ plugins = ["pydantic.mypy"]
 implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["app.*", ".api.*", ".database"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
 module = ["src.tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+disable_error_code = ["import-not-found", "arg-type"]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

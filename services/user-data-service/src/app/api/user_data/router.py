@@ -1,14 +1,11 @@
 from collections.abc import Callable
+from logging import getLogger
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import ValidationError
 
-from .domain.schema import (
-    GetUserDataResult,
-    PutUserDataRequest,
-    PutUserDataResponse,
-)
+from .domain.schema import GetUserDataResult, PutUserDataRequest, PutUserDataResponse
 from .domain.schema import History as HistorySchema
 from .domain.schema import HistoryEditable as HistoryEditableSchema
 from .domain.schema import PhoneNumber as PhoneNumberSchema
@@ -21,6 +18,8 @@ from .domain.service import (
     get_get_client_history,
     get_update_profile_data_by_phone,
 )
+
+logger = getLogger(__name__)
 
 router = APIRouter(prefix="/api/user-data", tags=["User Data"])
 
@@ -39,35 +38,32 @@ async def get_user_data(
     """
     Получение данных профиля клиента и записей его кредитной истории.
 
-    Args:
-        phone (str): Номер телефона клиента.
-        get_client_by_phone (Annotated[ Callable[[PhoneNumberSchema], \
-            UserDataSchema  |  None], Depends): \
-                Метод для получения данных клиента по номеру телефона \
-                (с разрешением зависимостей).
-        get_client_history (Annotated[ Callable[[int], list[HistorySchema]], Depends): \
-                Метод для получения кредитной истории клиента \
-                (с разрешением зависимостей).
-
-    Raises:
-        HTTPException: Ошибки валидации номера телефона (см. PhoneNumber).
-        HTTPException: Клиент с указанным номером телефона не найден.
-
     Returns:
-        GetUserDataResult: Профиль клиента, данные кредитной истории клиента.
+        Профиль клиента, кредитная история клиента.
     """
+    endpoint_data = "GET /api/user-data/"
+
     # Проверка номера телефона
     try:
         phone_number = PhoneNumberSchema(phone_number=phone)
-    except ValidationError as e:
-        raise HTTPException(status_code=422, detail=e.errors()[0]["msg"]) from e
+    except ValidationError as err:
+        status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+        msg = err.errors()[0]["msg"]
+        logger.exception(f"{endpoint_data} phone_number={phone} status={status_code}")
+        raise HTTPException(status_code=status_code, detail=msg) from err
 
     # Получение данных профиля клиента
     client_data = get_client_by_phone(phone_number)
     if client_data is None:
+        status_code = status.HTTP_404_NOT_FOUND
+        msg = "Клиент с указанным номером телефона не найден"
+
+        logger.error(
+            f"{endpoint_data} phone_number={phone} status={status_code} msg={msg}"
+        )
         raise HTTPException(
-            status_code=404,
-            detail="Клиент с указанным номером телефона не найден",
+            status_code=status_code,
+            detail=msg,
         )
 
     # Получение истории клиента
@@ -105,29 +101,13 @@ async def create_or_update_user_data(
     ],
 ) -> PutUserDataResponse:
     """
-    Создание или обновление данных профиля клиента и \
-        данных кредитной истории клиента по номеру телефона.
+    Создание или обновление профиля клиента и его кредитной истории по номеру телефона.
 
     Args:
-        body (PutUserDataRequest): Номер телефона, данные профиля клиента и \
-            данные кредитной истории.
-        response (Response): Объект ответа эндпоинта.
-        create_profile_and_history: Метод для создания профиля клиента и \
-            кредитной истории (с разрешением зависимостей).
-        get_client_by_phone: Метод проверки существования клиента \
-            (с разрешением зависимостей).
-        update_profile_data: Метод обновления данных профиля клиента \
-            (с разрешением зависимостей).
-        create_or_update_history_data: Метод создания или обновления \
-            данных кредитной истории (с разрешением зависимостей).
-
-    Raises:
-        HTTPException: Произошла ошибка при создании/обновлении \
-            профиля/кредитной истории.
+        body (PutUserDataRequest): Данные для создания/обновления.
 
     Returns:
-        PutUserDataResponse: Созданный/обновленный профиль клиента и/или \
-            созданная/обновленная запись кредитной истории.
+        Созданные/обновленные профиль клиента, запись кредитной истории.
     """
     # Проверка существования клиента в БД по номеру телефона
     client = get_client_by_phone(body.phone)

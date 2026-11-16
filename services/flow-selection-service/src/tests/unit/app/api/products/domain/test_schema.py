@@ -1,10 +1,10 @@
 import pytest
 from decimal import Decimal
 
-from app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
-from app.api.products.domain.schema import UserDataBase as UserDataBaseSchema
-from app.api.products.domain.schema import EmploymentType
-from app.api.products.domain.schema import Product as ProductSchema
+from src.app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.products.domain.schema import UserDataBase as UserDataBaseSchema
+from src.app.api.products.domain.schema import EmploymentType
+from src.app.api.products.domain.schema import Product as ProductSchema
 
 
 @pytest.mark.parametrize(

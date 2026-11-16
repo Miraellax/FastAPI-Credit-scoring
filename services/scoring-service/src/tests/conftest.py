@@ -2,12 +2,13 @@ import pytest
 from fastapi.testclient import TestClient
 from datetime import date
 
-from app.service import app
-from app.api.scoring.domain.schema import Settings, EmploymentType, ProductStatuses
-from app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
-from app.api.scoring.domain.schema import PhoneNumber as PhoneNumberSchema
-from app.api.scoring.domain.schema import HistoryCreate as HistoryCreateSchema
-from app.api.scoring.storage.models import Client, History, Product
+from src.app.service import app
+from src.app.api.scoring.domain.schema import Settings, EmploymentType, ProductStatuses
+from src.app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
+from src.app.api.scoring.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.scoring.domain.schema import HistoryCreate as HistoryCreateSchema
+from src.app.api.scoring.storage.models import Client, History, Product
+from src.app.api.scoring.domain.schema import KafkaSettings
 
 
 @pytest.fixture(scope="function")
@@ -148,6 +149,11 @@ def get_mock_settings():
 
 
 @pytest.fixture(scope="module")
+def get_mock_kafka_settings():
+    return KafkaSettings(bootstrap_server="", topic="scoring_results")
+
+
+@pytest.fixture(scope="module")
 def get_mock_user_data_create():
     return UserDataCreateSchema(
         age=20,
@@ -168,7 +174,7 @@ def get_mock_history_create():
         owner_id=0,
         term_days=120,
         product_name="PrimeCredit",
-        amount=100000
+        amount=100000,
     )
 
 

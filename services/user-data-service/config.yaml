@@ -4,3 +4,8 @@ data_service:
   retries:
     max_attempts: 2
     delay: 1
+
+kafka:
+  bootstrap_server: "127.0.0.1:9092"
+  consumer_group: "user_data_service"
+  topic: "scoring_results"

@@ -1,15 +1,20 @@
-import pytest
-from requests import Session
 from fastapi import HTTPException
 
-from app.api.products.domain.schema import FlowType, Settings
-from app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
-from app.api.products.domain.service import (
+import pytest
+from requests import Session
+from requests.exceptions import RetryError
+
+from src.app.api.products.domain.schema import FlowType, Settings
+from src.app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.products.domain.service import (
     get_flow_resolver,
     get_get_flow_products,
+)
+from src.app.api.products.storage.repository import (
+    ClientRepository,
+    ProductRepository,
     get_user_data_session,
 )
-import app.api.products.domain.service
 
 
 def test_get_user_data_session():
@@ -21,26 +26,21 @@ def test_get_user_data_session():
     assert isinstance(session, Session)
 
 
-def test_resolve_flow_check_client_service_unavailable(
-    get_mock_settings, monkeypatch
-):
-    def mock_check_client_by_number(*args, **kwargs):
-        return 500
-
-    monkeypatch.setattr(
-        app.api.products.domain.service, "check_client_by_number", mock_check_client_by_number
-    )
+@pytest.mark.asyncio
+async def test_resolve_flow_check_client_service_unavailable():
+    class MockRepository(ClientRepository):
+        async def check_client_exists_by_phone(self, *args, **kwargs):
+            raise RetryError()
 
     phone = PhoneNumberSchema(phone_number="70123456789")
 
-    resolve_flow = get_flow_resolver(
-        user_data_settings=get_mock_settings, user_data_session=None
-    )
+    resolve_flow = get_flow_resolver(client_repository=MockRepository())
 
     with pytest.raises(HTTPException):
-        resolve_flow(phone, None)
+        await resolve_flow(phone, "")
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "flow_type, expected",
     (
@@ -48,14 +48,17 @@ def test_resolve_flow_check_client_service_unavailable(
         pytest.param(FlowType.PIONEER, 3, id="pioneer"),
     ),
 )
-def test_get_flow_products(
+async def test_get_flow_products(
     flow_type, expected, mock_repeater_product_db, mock_pioneer_product_db
 ):
-    get_flow_products = get_get_flow_products(
-        products_pioneer=mock_pioneer_product_db,
-        products_repeater=mock_repeater_product_db,
-    )
+    class MockRepository(ProductRepository):
+        async def get_all_products(self, *args, **kwargs):
+            if flow_type == "repeater":
+                return mock_repeater_product_db
+            return mock_pioneer_product_db
 
-    result = get_flow_products(flow_type)
+    get_flow_products = get_get_flow_products(product_repository=MockRepository())
+
+    result = await get_flow_products(flow_type, "")
 
     assert len(result) == expected

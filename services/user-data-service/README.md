@@ -10,7 +10,24 @@
 Сервис использует Python версии 3.13.15.
 
 ## Настройка окружения
-Пока не требуется, "базы данных" клиентов и продуктов хранятся в переменных в памяти сервиса (`services\user-data-service\src\app\database.py`).
+"Базы данных" клиентов и продуктов хранятся в переменных в памяти сервиса (`services\user-data-service\src\app\database.py`).
+
+Для конфигурации подключения к Kafka для получения данных для записи в бд создан файл `config.yaml` формата:
+
+```
+data_service:
+  base_url: "http://127.0.0.1:8002"
+  timeout: 5
+  retries:
+    max_attempts: 2
+    delay: 1
+
+kafka:
+  bootstrap_server: "kafka:29092"
+  topics:
+    scoring_results: "scoring_results"
+```
+
 
 Функции `get_db_clients_connection()` и `get_db_histories_connection()` симулируют получение соединения с БД для дальнейшего получения данных клиентов и кредитных историй.
 
@@ -21,13 +38,24 @@
 
 ![alt text](docs/service_console_launch.png)
 
+Также сервис может быть запущен как часть системы в Docker:
+1. Из корня проекта запустить команду `docker-compose up --build`
+
+![alt text](docs/docker_compose_result.PNG)
 
 ## Работа сервиса
+Сервис создает консьюмера Kafka для чтения сообщений в топике `scoring_result` и ожидает в сообщениях данные для создания клиентов и кредитной истории от сервиса `scoring-service` следующего формата:
+
+![alt text](docs/kafka_message.PNG)
+
+Пример получаемого сообщения в логах:
+
+![alt text](docs/kafka_consumed_message_example.PNG)
+
 ### GET /user-data?phone=79123456789
 Эндпоинт возвращает полные данные пользователя: профиль и список истории займов по номеру телефона, передаваемом в query параметре запроса.
 
 Пример успешного запроса клиента (существует в БД):
-
 ```
 curl -X 'GET' \
   'http://127.0.0.1:8000/api/user-data/?phone=70000000000' \
@@ -66,7 +94,11 @@ Response body:
 
 ___
 Пример неудачного запроса клиента (не существует):
-
+```
+curl -X 'GET' \
+  'http://127.0.0.1:8000/api/user-data/?phone=71000000000' \
+  -H 'accept: */*'
+```
 Code: `404`
 
 Response body:
@@ -91,7 +123,7 @@ Response body:
   },
   "loan_entry": {
     "loan_id": "string",
-    "status": true,
+    "status": "string",
     "close_date": "2026-10-12",
     "owner_id": 0,
     "product_name": "string",
@@ -137,20 +169,6 @@ Response body:
 Передаваемая кредитная история (`loan_entry`) также сохраняется/обновляется для создаваемого/обновляемого профиля.
 
 1) Пример создания пользователя (номера телефона нет в БД):
-```json
-{
-  "phone": {
-    "phone_number": "79000000000"
-  },
-  "profile": {
-    "age": 30,
-    "monthly_income": 50000,
-    "employment_type": "Full_time",
-    "has_property": true
-  }
-}
-```
-
 ```
 curl -X 'PUT' \
   'http://127.0.0.1:8000/api/user-data/' \
@@ -191,18 +209,22 @@ Response body:
 
 ___
 2) Пример обновления пользователя (тот же номер телефона):
-```json
-{
+```
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
   "profile": {
     "age": 35,
-    "monthly_income": 65000,
-    "employment_type": "Full_time",
-    "has_property": false
+    "monthly_income": 67000,
+    "employment_type": "Unemployed",
+    "has_property": true
   }
-}
+}'
 ```
 Code: `200` — если обновлен существующий профиль
 
@@ -211,9 +233,9 @@ Response body:
 {
   "profile": {
     "age": 35,
-    "monthly_income": 65000,
-    "employment_type": "Full_time",
-    "has_property": false,
+    "monthly_income": 67000,
+    "employment_type": "Unemployed",
+    "has_property": true,
     "phone": {
       "phone_number": "79000000000"
     },
@@ -229,24 +251,6 @@ ___
 Если в запросе присутствует поле `loan_entry` с **новым** `loan_id` (которого еще нет в истории), запись добавляется в список истории.
 
 Пример создания новой записи кредитной истории:
-```
-{
-  "phone": {
-    "phone_number": "79000000000"
-  },
-  "loan_entry": {
-    "loan_id": "loan_79000000000_20261012000000",
-    "status": "open",
-    "close_date": null,
-    "owner_id": -1,
-    "product_name": "PrimeCredit",
-    "amount": 6700,
-    "issue_date": "2026-10-12",
-    "term_days": 120
-  }
-}
-```
- 
 ```
  curl -X 'PUT' \
   'http://127.0.0.1:8000/api/user-data/' \
@@ -290,7 +294,27 @@ Response body:
 
 ___
 Пример неудачного создания истории (пользователь с данным номером не существует в БД):
-
+```
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "78000000000"
+  },
+"loan_entry": {
+    "loan_id": "loan_78000000000_20261012000000",
+    "status": "open",
+    "close_date": null,
+    "owner_id": -1,
+    "product_name": "PrimeCredit",
+    "amount": 6700,
+    "issue_date": "2026-10-12",
+    "term_days": 120
+  }
+}'
+```
 Code: `404`
 
 Response body:
@@ -306,24 +330,6 @@ ___
 Если в запросе присутствует поле `loan_entry` с **существующим** `loan_id`, найденная запись обновляется (изменение статуса с `"open"` на `"closed"` и установка `close_date`)
 
 Пример успешного обновления кредитной истории:
-```
-{
-  "phone": {
-    "phone_number": "79000000000"
-  },
-  "loan_entry": {
-    "loan_id": "loan_79000000000_20261012000000",
-    "status": "closed",
-    "close_date": "2027-10-12",
-    "owner_id": -1,
-    "product_name": "PrimeCredit",
-    "amount": 6700,
-    "issue_date": "2027-10-12",
-    "term_days": 120
-  }
-}
-```
-
 ```
 curl -X 'PUT' \
   'http://127.0.0.1:8000/api/user-data/' \
@@ -371,30 +377,6 @@ ___
 Можно одновременно обновить профиль и добавить/обновить запись истории.
 
 Пример успешного обновления профиля и закрытия записи кредитной истории:
-```
-{
-  "phone": {
-    "phone_number": "79000000000"
-  },
-  "profile": {
-    "age": 70,
-    "monthly_income": 10,
-    "employment_type": "Unemployed",
-    "has_property": false
-  },
-  "loan_entry": {
-    "loan_id": "loan_79000000000_20281113000000",
-    "status": "open",
-    "close_date": null,
-    "owner_id": -1,
-    "product_name": "PrimeCredit",
-    "amount": 100000,
-    "issue_date": "2028-11-13",
-    "term_days": 120
-  }
-}
-```
-
 ```
 curl -X 'PUT' \
   'http://127.0.0.1:8000/api/user-data/' \
@@ -454,9 +436,10 @@ Response body:
 
 ## Тестирование
 Созданы юнит-тесты, включающие в себя проверку корректности:
-- валидации Pydantic схем номера телефона PhoneNumber, возраста клиента UserData, статуса и дат открытия/закрытия кредитной истории 
+- валидации Pydantic схем номера телефона PhoneNumber, возраста клиента UserData, статуса и дат открытия/закрытия кредитной истории
 - работы DAO функций для работы с БД в памяти
 - работы функций создания/обновления профилей и записей кредитной истории
+- работы консъюмера Kafka
 
 Созданы интеграционные тесты для проверки сценариев создания/обновления данных и возможных кодов ошибки.
 
@@ -464,4 +447,4 @@ Response body:
 
 Результаты тестирования и отчет покрытия кода:
 
-![alt text](docs/4957_test_coverage_report.png)
+![alt text](docs/5011_test_coverage_report_user_data.PNG)

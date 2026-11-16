@@ -1,11 +1,11 @@
 import pytest
 from datetime import date
 
-from app.api.user_data.domain.schema import PhoneNumber as PhoneNumberSchema
-from app.api.user_data.domain.schema import UserDataBase as UserDataBaseSchema
-from app.api.user_data.domain.schema import History as HistorySchema
-from app.api.user_data.domain.schema import EmploymentType
-from app.api.user_data.domain.schema import ProductStatuses
+from src.app.api.user_data.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.user_data.domain.schema import UserDataBase as UserDataBaseSchema
+from src.app.api.user_data.domain.schema import History as HistorySchema
+from src.app.api.user_data.domain.schema import EmploymentType
+from src.app.api.user_data.domain.schema import ProductStatuses
 
 
 @pytest.mark.parametrize(

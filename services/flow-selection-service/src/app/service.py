@@ -1,16 +1,16 @@
-import logging
+from logging import ERROR, FileHandler, StreamHandler, basicConfig
 
 import uvicorn
 from fastapi import FastAPI
 
-from .api.products.router import router as router_products
+from src.app.api.products.router import router as router_products
 
-logging.basicConfig(
-    level=logging.ERROR,
+basicConfig(
+    level=ERROR,
     format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
     handlers=[
-        logging.FileHandler("log.log", encoding="utf-8"),
-        logging.StreamHandler(),
+        FileHandler("log.log", encoding="utf-8"),
+        StreamHandler(),
     ],
 )
 

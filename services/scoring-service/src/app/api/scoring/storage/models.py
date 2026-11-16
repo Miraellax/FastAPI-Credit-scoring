@@ -92,8 +92,7 @@ class History:
         issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
         term_days (int): Срок кредита.
         status (str): Статус кредита.
-        close_date (date | None): Дата закрытия кредита в формате "YYYY-MM-DD" \
-            (None, если кредит не закрыт).
+        close_date (date | None): Дата закрытия кредита (при наличии).
     """
 
     def __init__(
@@ -119,8 +118,7 @@ class History:
             issue_date (date): Дата выдачи в формате "YYYY-MM-DD"
             term_days (int): Срок кредита.
             status (str): Статус кредита.
-            close_date (date | None): Дата закрытия кредита \
-                (None, если кредит не закрыт).
+            close_date (date | None): Дата закрытия кредита (при наличии).
         """
         self.id = id
         self.owner_id = owner_id

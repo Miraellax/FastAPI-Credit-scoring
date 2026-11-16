@@ -1,4 +1,4 @@
-from .api.scoring.storage.models import Product
+from src.app.api.scoring.storage.models import Product
 
 products_pioneer = [
     Product(

@@ -1,20 +1,56 @@
-import logging
+from collections.abc import AsyncGenerator, Callable
+from contextlib import _AsyncGeneratorContextManager, asynccontextmanager
+from logging import ERROR, FileHandler, StreamHandler, basicConfig
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
 
-from .api.user_data.router import router as router_user_data
+from src.app.api.user_data.router import router as router_user_data
+from src.app.api.user_data.storage.repository import (
+    get_client_repository,
+    get_history_repository,
+)
+from src.app.kafka_consumer import KafkaConsumer, get_kafka_config
 
-logging.basicConfig(
-    level=logging.ERROR,
+basicConfig(
+    level=ERROR,
     format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
     handlers=[
-        logging.FileHandler("log.log", encoding="utf-8"),
-        logging.StreamHandler(),
+        FileHandler("log.log", encoding="utf-8"),
+        StreamHandler(),
     ],
 )
 
-app = FastAPI()
+
+def as_context[T](
+    callable: Callable[[], AsyncGenerator[T, Any]],
+) -> _AsyncGeneratorContextManager[T]:
+    """
+    Обертка для разрешения зависимостей методов.
+    """
+    return asynccontextmanager(callable)()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
+    async with (
+        as_context(get_history_repository) as history_repository,
+        as_context(get_client_repository) as client_repository,
+    ):
+        kafka_consumer = KafkaConsumer(
+            kafka_config=get_kafka_config(),
+            history_repository=history_repository,
+            client_repository=client_repository,
+        )
+        await kafka_consumer.start()
+
+        yield
+
+        await kafka_consumer.stop()
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.include_router(router_user_data)
 

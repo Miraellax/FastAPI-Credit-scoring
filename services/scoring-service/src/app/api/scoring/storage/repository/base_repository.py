@@ -7,15 +7,15 @@ from src.app.api.scoring.domain.schema import UserData as UserDataSchema
 from src.app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
 
 
-class ClientRepository:
+class ProfileRepository:
     """
-    Базовый класс репозитория для клиентов.
+    Базовый класс репозитория для профилей клиентов.
     """
 
     @abstractmethod
-    async def post_client_and_history(
+    async def post_profile_and_history(
         self,
-        client: UserDataCreateSchema,
+        profile: UserDataCreateSchema,
         history: HistoryCreateSchema,
         endpoint_data: str,
     ) -> int:

@@ -11,14 +11,14 @@ from src.app.api.scoring.domain.schema import Settings
 from src.app.api.scoring.domain.schema import UserData as UserDataSchema
 from src.app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
 from src.app.api.scoring.storage.repository.base_repository import (
-    ClientRepository,
+    ProfileRepository,
 )
 from src.app.kafka_producer import KafkaProducer
 
 logger = getLogger(__name__)
 
 
-class DataServiceClientRepository(ClientRepository):
+class DataServiceProfileRepository(ProfileRepository):
     """
     Класс репозитория клиентов работающий с сервисом данных user-data-service \
         напрямую и через Kafka.
@@ -31,9 +31,9 @@ class DataServiceClientRepository(ClientRepository):
         self.session = session
         self.kafka_producer = kafka_producer
 
-    async def post_client_and_history(
+    async def post_profile_and_history(
         self,
-        client: UserDataCreateSchema,
+        profile: UserDataCreateSchema,
         history: HistoryCreateSchema,
         endpoint_data: str,
     ) -> int:
@@ -47,12 +47,12 @@ class DataServiceClientRepository(ClientRepository):
             Код ответа от сервера данных (201 - успешная запись).
         """
         body = {
-            "phone": {"phone_number": client.phone.phone_number},
+            "phone": profile.phone.root,
             "profile": {
-                "age": client.age,
-                "monthly_income": client.monthly_income,
-                "employment_type": client.employment_type.value,
-                "has_property": client.has_property,
+                "age": profile.age,
+                "monthly_income": profile.monthly_income,
+                "employment_type": profile.employment_type.value,
+                "has_property": profile.has_property,
             },
             "loan_entry": {
                 "loan_id": history.loan_id,
@@ -83,7 +83,7 @@ class DataServiceClientRepository(ClientRepository):
             )
 
             logger.error(
-                f"{endpoint_data} phone_number={client.phone.phone_number} "
+                f"{endpoint_data} phone_number={profile.phone.root} "
                 + f"status={status_code} msg={msg}"
             )
             return status_code
@@ -104,7 +104,7 @@ class DataServiceClientRepository(ClientRepository):
             Код ответа от сервера данных (201 - успешная запись)
         """
         body = {
-            "phone": {"phone_number": phone_number.phone_number},
+            "phone": phone_number.root,
             "loan_entry": {
                 "loan_id": history.loan_id,
                 "status": history.status.value,
@@ -132,7 +132,7 @@ class DataServiceClientRepository(ClientRepository):
             )
 
             logger.error(
-                f"{endpoint_data} phone_number={phone_number.phone_number} "
+                f"{endpoint_data} phone_number={phone_number.root} "
                 + f"status={status_code} msg={msg}"
             )
             return status_code
@@ -162,7 +162,7 @@ class DataServiceClientRepository(ClientRepository):
                 histories.append(HistorySchema.model_validate(history))
             return (
                 response.status_code,
-                UserDataSchema.model_validate(response.json()["client"]),
+                UserDataSchema.model_validate(response.json()["profile"]),
                 histories,
             )
         except RetryError:

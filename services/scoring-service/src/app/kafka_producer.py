@@ -55,7 +55,7 @@ class KafkaProducer:
             msg = f"Не удалось создать подключение к Kafka: {err}"
 
             logger.error(msg)
-            raise
+            return
 
     async def send(self, message: dict[str, Any]) -> None:
         """
@@ -68,7 +68,7 @@ class KafkaProducer:
         """
         try:
             message["version"] = self.version
-            key = json.dumps(message["phone"]["phone_number"]).encode("utf-8")
+            key = json.dumps(message["phone"]).encode("utf-8")
             value = json.dumps(message).encode("utf-8")
 
             await self._producer.send_and_wait(self.topic, value=value, key=key)

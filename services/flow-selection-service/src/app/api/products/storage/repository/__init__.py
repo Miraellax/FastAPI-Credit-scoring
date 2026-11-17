@@ -9,12 +9,12 @@ from urllib3 import Retry
 
 from src.app.api.products.domain.schema import Settings
 from src.app.api.products.storage.repository.base_repository import (
-    ClientRepository,
     ProductRepository,
+    ProfileRepository,
 )
 from src.app.api.products.storage.repository.data_service_repository import (
-    DataServiceClientRepository,
     DataServiceProductRepository,
+    DataServiceProfileRepository,
 )
 
 
@@ -52,14 +52,14 @@ def get_user_data_session(
     return session
 
 
-async def get_client_repository() -> AsyncGenerator[ClientRepository, Any]:
+async def get_profile_repository() -> AsyncGenerator[ProfileRepository, Any]:
     """
     Получение репозитория клиентов с подключением к сервису данных.
     """
     data_service_settings = get_data_service_config()
     data_service_session = get_user_data_session(data_service_settings)
 
-    yield DataServiceClientRepository(
+    yield DataServiceProfileRepository(
         session=data_service_session, settings=data_service_settings
     )
 

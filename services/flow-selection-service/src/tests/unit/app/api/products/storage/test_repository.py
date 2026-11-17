@@ -3,7 +3,7 @@ from fastapi import Response
 from requests.exceptions import RetryError
 
 from src.app.api.products.storage.repository.data_service_repository import (
-    DataServiceClientRepository,
+    DataServiceProfileRepository,
     DataServiceProductRepository,
 )
 from src.app.api.products.domain.schema import FlowType
@@ -17,18 +17,18 @@ from src.app.api.products.domain.schema import FlowType
     ),
 )
 @pytest.mark.asyncio
-async def test_check_client_by_number_successful(
+async def test_check_profile_by_number_successful(
     get_mock_settings, status_code, expected
 ):
     class MockUserDataSession:
         def get(self, *args, **kwargs):
             return Response(status_code=status_code)
 
-    mock_repository = DataServiceClientRepository(
+    mock_repository = DataServiceProfileRepository(
         settings=get_mock_settings, session=MockUserDataSession()
     )
 
-    result = await mock_repository.check_client_exists_by_phone(
+    result = await mock_repository.check_profile_exists_by_phone(
         phone_number="",
         endpoint_data=None,
     )
@@ -37,17 +37,17 @@ async def test_check_client_by_number_successful(
 
 
 @pytest.mark.asyncio
-async def test_check_client_by_number_server_unavailable(get_mock_settings):
+async def test_check_profile_by_number_server_unavailable(get_mock_settings):
     class MockUserDataSession:
         def get(self, *args, **kwargs):
             raise RetryError()
 
-    mock_repository = DataServiceClientRepository(
+    mock_repository = DataServiceProfileRepository(
         settings=get_mock_settings, session=MockUserDataSession()
     )
 
     with pytest.raises(RetryError):
-        result = await mock_repository.check_client_exists_by_phone(
+        result = await mock_repository.check_profile_exists_by_phone(
             phone_number="",
             endpoint_data=None,
         )

@@ -18,8 +18,8 @@ from src.app.api.user_data.domain.service import (
     post_profile_data,
 )
 from src.app.api.user_data.storage.repository.base_repository import (
-    ClientRepository,
     HistoryRepository,
+    ProfileRepository,
 )
 
 logger = getLogger(__name__)
@@ -50,7 +50,7 @@ class KafkaConsumer:
     def __init__(
         self,
         kafka_config: KafkaSettings,
-        client_repository: ClientRepository,
+        client_repository: ProfileRepository,
         history_repository: HistoryRepository,
     ):
         """
@@ -76,7 +76,7 @@ class KafkaConsumer:
             msg = f"Не удалось создать подключение к Kafka: {err}"
 
             logger.error(msg)
-            raise
+            return
         asyncio.create_task(self.consume())  # noqa: RUF006
 
     async def consume(self) -> None:
@@ -92,7 +92,7 @@ class KafkaConsumer:
                 logger.error(msg)
             await self._consumer.commit()
 
-    async def _post_client(
+    async def _post_profile(
         self,
         phone: PhoneNumberSchema,
         profile: UserDataEditableSchema,
@@ -100,17 +100,17 @@ class KafkaConsumer:
         message_topic: str,
     ) -> UserDataSchema | None:
         """
-        Сохранение нового клиента сервисом данных.
+        Сохранение профиля нового клиента сервисом данных.
 
         Args:
             message_key (str | None): Ключ сообщения для логирования.
             message_topic (str): Топик сообщения для логирования.
         """
-        new_client = post_profile_data(self.client_repository, profile, phone)
+        new_client = await post_profile_data(self.client_repository, profile, phone)
         logger.info(
             f"key={message_key}, "
             + f"topic={message_topic}, Создан клиент: "
-            + f"phone_number={new_client.phone.phone_number}, "
+            + f"phone_number={new_client.phone.root}, "
             + f"id={new_client.id}"
         )
 
@@ -132,7 +132,7 @@ class KafkaConsumer:
         """
         # Создание кредитной истории
         if client is not None:
-            new_history = post_history_data(
+            new_history = await post_history_data(
                 self.history_repository,
                 client.id,
                 history,
@@ -140,7 +140,7 @@ class KafkaConsumer:
             logger.info(
                 f"key={message_key}, "
                 + f"topic={message_topic}, Создана история: "
-                + f"phone_number={client.phone.phone_number}, "
+                + f"phone_number={client.phone.root}, "
                 + f"loan_id={new_history.loan_id}"
             )
             return new_history
@@ -162,14 +162,16 @@ class KafkaConsumer:
                 try:
                     body = PutUserDataRequest.model_validate(body)
                     # Проверка существования клиента в БД (только создаем новых)
-                    existing_client = self.client_repository.get_client_data_by_phone(
-                        phone=body.phone.phone_number
+                    existing_profile = (
+                        await self.client_repository.get_profile_data_by_phone(
+                            phone=body.phone.root
+                        )
                     )
-                    new_client = None
+                    new_profile = None
 
-                    if body.profile is not None and existing_client is None:
+                    if body.profile is not None and existing_profile is None:
                         # Создание профиля клиента
-                        new_client = await self._post_client(
+                        new_profile = await self._post_profile(
                             phone=body.phone,
                             profile=body.profile,
                             message_key=message.key,
@@ -179,14 +181,16 @@ class KafkaConsumer:
                     if body.loan_entry is not None:
                         loan_entry = HistorySchema.model_validate(body.loan_entry)
                         # Проверка существования истории в БД (только создаем новые)
-                        existing_history = self.history_repository.get_history_by_id(
-                            loan_id=body.loan_entry.loan_id,
+                        existing_history = (
+                            await self.history_repository.get_history_by_id(
+                                loan_id=body.loan_entry.loan_id,
+                            )
                         )
                         if existing_history is None:
                             await self._post_history(
-                                client=existing_client
-                                if existing_client is not None
-                                else new_client,
+                                client=existing_profile
+                                if existing_profile is not None
+                                else new_profile,
                                 history=loan_entry,
                                 message_key=message.key,
                                 message_topic=message.topic,

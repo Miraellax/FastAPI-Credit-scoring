@@ -18,7 +18,7 @@ from src.app.api.scoring.domain.schema import EmploymentType, ProductStatuses
 from src.app.api.scoring.domain.schema import HistoryCreate as HistoryCreateSchema
 from src.app.api.scoring.domain.schema import History as HistorySchema
 from src.app.api.scoring.storage.models import Product as ProductModel
-from src.app.api.scoring.storage.repository.base_repository import ClientRepository
+from src.app.api.scoring.storage.repository.base_repository import ProfileRepository
 
 
 @pytest.mark.parametrize(
@@ -93,12 +93,12 @@ def test_get_pioneer_score_product_all_products_rejected(
 async def test_get_pioneer_decision_resolver(
     product, expected, get_mock_kafka_settings, monkeypatch
 ):
-    class MockRepository(ClientRepository):
-        async def post_client_and_history(self, *args, **kwargs):
+    class MockRepository(ProfileRepository):
+        async def post_profile_and_history(self, *args, **kwargs):
             return 201
 
-    client_data = UserDataCreateSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+    profile_data = UserDataCreateSchema(
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=10000,
         employment_type=EmploymentType.UNEMPLOYED,
@@ -107,7 +107,7 @@ async def test_get_pioneer_decision_resolver(
     pioneer_decision_resolver = get_pioneer_decision_resolver(MockRepository())
 
     result = await pioneer_decision_resolver(
-        product=product, client_data=client_data, endpoint_data=None
+        product=product, profile_data=profile_data, endpoint_data=None
     )
 
     assert result is expected
@@ -289,7 +289,7 @@ def test_get_repeater_score_product_all_products_rejected(
 async def test_get_repeater_decision_resolver(
     product, expected, get_mock_kafka_settings, monkeypatch
 ):
-    class MockRepository(ClientRepository):
+    class MockRepository(ProfileRepository):
         async def post_history(self, *args, **kwargs):
             return 201
 
@@ -297,8 +297,8 @@ async def test_get_repeater_decision_resolver(
 
     result = await repeater_decision_resolver(
         product=product,
-        client_id=0,
-        phone_number=PhoneNumberSchema(phone_number="70123456789"),
+        profile_id=0,
+        phone_number=PhoneNumberSchema(root="70123456789"),
         endpoint_data=None,
     )
 

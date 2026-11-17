@@ -7,51 +7,50 @@ from src.app.api.scoring.domain.schema import Settings, EmploymentType, ProductS
 from src.app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
 from src.app.api.scoring.domain.schema import PhoneNumber as PhoneNumberSchema
 from src.app.api.scoring.domain.schema import HistoryCreate as HistoryCreateSchema
-from src.app.api.scoring.storage.models import Client, History, Product
+from src.app.api.scoring.storage.models import Profile, History, Product
 from src.app.api.scoring.domain.schema import KafkaSettings
 
 
 @pytest.fixture(scope="function")
-def mock_repeater_client_db():
+def mock_repeater_profile_db():
     return [
-        # Есть незакрытый кредит - отказ
-        Client(
-            id=0,
-            phone="70000000000",
-            age=28,
-            monthly_income=45000,
-            employment_type="Full_time",
-            has_property=True,
-        ),
-        # Есть просроченный кредит - отказ
-        Client(
-            id=1,
-            phone="70000000001",
-            age=28,
-            monthly_income=45000,
-            employment_type="Full_time",
-            has_property=True,
-        ),
-        # Есть закрытый кредит - успех
-        Client(
-            id=2,
-            phone="70000000002",
-            age=28,
-            monthly_income=45000,
-            employment_type="Full_time",
-            has_property=True,
-        ),
-        # Возраст < 18
-        Client(
-            id=3,
-            phone="70000000003",
-            age=10,
-            monthly_income=45000,
-            employment_type="Full_time",
-            has_property=True,
-        ),
-    ]
-
+    # Есть незакрытый кредит - отказ 
+    Profile(
+        id=0,
+        phone="70000000000",
+        age=28,
+        monthly_income=45000,
+        employment_type="Full_time",
+        has_property=True,
+    ),
+    # Есть просроченный кредит - отказ 
+    Profile(
+        id=1,
+        phone="70000000001",
+        age=28,
+        monthly_income=45000,
+        employment_type="Full_time",
+        has_property=True,
+    ),
+    # Есть закрытый кредит - успех 
+    Profile(
+        id=2,
+        phone="70000000002",
+        age=28,
+        monthly_income=45000,
+        employment_type="Full_time",
+        has_property=True,
+    ),
+    # Возраст < 18
+    Profile(
+        id=3,
+        phone="70000000003",
+        age=10,
+        monthly_income=45000,
+        employment_type="Full_time",
+        has_property=True,
+    )
+]
 
 @pytest.fixture(scope="function")
 def mock_history_db():
@@ -160,7 +159,7 @@ def get_mock_user_data_create():
         monthly_income=1000,
         employment_type=EmploymentType.FREELANCE,
         has_property=True,
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
     )
 
 
@@ -181,12 +180,12 @@ def get_mock_history_create():
 @pytest.fixture(scope="module")
 def mock_get_user_data_response():
     return {
-        "client": {
+        "profile": {
             "age": 20,
             "monthly_income": 100,
             "employment_type": "Full_time",
             "has_property": True,
-            "phone": {"phone_number": "70000000000"},
+            "phone": "70000000000",
             "id": 0,
         },
         "history": [

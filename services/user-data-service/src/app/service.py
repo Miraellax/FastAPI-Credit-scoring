@@ -8,8 +8,9 @@ from fastapi import FastAPI
 
 from src.app.api.user_data.router import router as router_user_data
 from src.app.api.user_data.storage.repository import (
-    get_client_repository,
+    get_db,
     get_history_repository,
+    get_profile_repository,
 )
 from src.app.kafka_consumer import KafkaConsumer, get_kafka_config
 
@@ -23,20 +24,21 @@ basicConfig(
 )
 
 
-def as_context[T](
-    callable: Callable[[], AsyncGenerator[T, Any]],
+def as_context[T, **P](
+    callable: Callable[P, AsyncGenerator[T, Any]], *args: P.args, **kwargs: P.kwargs
 ) -> _AsyncGeneratorContextManager[T]:
     """
     Обертка для разрешения зависимостей методов.
     """
-    return asynccontextmanager(callable)()
+    return asynccontextmanager(callable)(*args, **kwargs)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
     async with (
-        as_context(get_history_repository) as history_repository,
-        as_context(get_client_repository) as client_repository,
+        as_context(get_db) as db,
+        as_context(get_history_repository, db=db) as history_repository,
+        as_context(get_profile_repository, db=db) as client_repository,
     ):
         kafka_consumer = KafkaConsumer(
             kafka_config=get_kafka_config(),

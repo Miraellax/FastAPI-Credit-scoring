@@ -19,11 +19,11 @@ from src.app.api.scoring.domain.schema import ProductStatuses
 )
 def test_phone_number_validation(phone_number, expected):
     with pytest.raises(expected):
-        PhoneNumberSchema(phone_number=phone_number)
+        PhoneNumberSchema(root=phone_number)
 
 
 def test_phone_number_validation_correct():
-    PhoneNumberSchema(phone_number="71234567890")
+    PhoneNumberSchema(root="71234567890")
 
 
 @pytest.mark.parametrize(
@@ -38,7 +38,7 @@ def test_phone_number_validation_correct():
 def test_user_data_age_validation_error(age, expected):
     with pytest.raises(expected):
         UserDataBaseSchema(
-            phone=PhoneNumberSchema(phone_number="70123456789"),
+            phone=PhoneNumberSchema(root="70123456789"),
             age=age,
             monthly_income=10000,
             employment_type=EmploymentType.FREELANCE,
@@ -55,7 +55,7 @@ def test_user_data_age_validation_error(age, expected):
 )
 def test_user_data_age_validation_succesful(age):
     UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=age,
         monthly_income=10000,
         employment_type=EmploymentType.FREELANCE,
@@ -73,7 +73,7 @@ def test_user_data_age_validation_succesful(age):
 def test_user_data_monthly_income_validation_error(monthly_income, expected):
     with pytest.raises(expected):
         UserDataBaseSchema(
-            phone=PhoneNumberSchema(phone_number="70123456789"),
+            phone=PhoneNumberSchema(root="70123456789"),
             age=18,
             monthly_income=monthly_income,
             employment_type=EmploymentType.FREELANCE,
@@ -83,7 +83,7 @@ def test_user_data_monthly_income_validation_error(monthly_income, expected):
 
 def test_user_data_monthly_income_validation_successful():
     UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=1,
         monthly_income=1,
         employment_type=EmploymentType.FREELANCE,

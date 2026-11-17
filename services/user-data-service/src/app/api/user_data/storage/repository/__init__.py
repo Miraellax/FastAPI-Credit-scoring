@@ -1,26 +1,33 @@
 from collections.abc import AsyncGenerator
-from typing import Any
+from typing import Annotated, Any
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.app.api.user_data.storage.repository.base_repository import (
-    ClientRepository,
     HistoryRepository,
+    ProfileRepository,
 )
 from src.app.api.user_data.storage.repository.sqlalchemy_repository import (
-    SQLAlchemyClientRepository,
     SQLAlchemyHistoryRepository,
+    SQLAlchemyProfileRepository,
 )
-from src.app.database import get_db_clients_connection, get_db_histories_connection
+from src.app.database import get_db
 
 
-async def get_client_repository() -> AsyncGenerator[ClientRepository, Any]:
+async def get_profile_repository(
+    db: Annotated[(AsyncSession), Depends(get_db)],
+) -> AsyncGenerator[ProfileRepository, Any]:
     """
     Получение репозитория клиентов с подключением к базе данных.
     """
-    yield SQLAlchemyClientRepository(db=get_db_clients_connection())
+    yield SQLAlchemyProfileRepository(db=db)
 
 
-async def get_history_repository() -> AsyncGenerator[HistoryRepository, Any]:
+async def get_history_repository(
+    db: Annotated[(AsyncSession), Depends(get_db)],
+) -> AsyncGenerator[HistoryRepository, Any]:
     """
     Получение репозитория кредитных историй с подключением к базе данных.
     """
-    yield SQLAlchemyHistoryRepository(db=get_db_histories_connection())
+    yield SQLAlchemyHistoryRepository(db=db)

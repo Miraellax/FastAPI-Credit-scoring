@@ -15,13 +15,13 @@ class ProductRepository:
         """
 
 
-class ClientRepository:
+class ProfileRepository:
     """
-    Базовый класс репозитория для клиентов.
+    Базовый класс репозитория для профилей клиентов.
     """
 
     @abstractmethod
-    async def check_client_exists_by_phone(
+    async def check_profile_exists_by_phone(
         self, phone_number: str, endpoint_data: str
     ) -> bool:
         """

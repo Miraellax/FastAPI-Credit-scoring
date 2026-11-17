@@ -9,19 +9,19 @@ from src.app.api.products.domain.schema import FlowType
 from src.app.api.products.domain.schema import PhoneNumber as PhoneNumberSchema
 from src.app.api.products.domain.schema import Product as ProductSchema
 from src.app.api.products.storage.repository import (
-    get_client_repository,
     get_product_repository,
+    get_profile_repository,
 )
 from src.app.api.products.storage.repository.base_repository import (
-    ClientRepository,
     ProductRepository,
+    ProfileRepository,
 )
 
 logger = getLogger(__name__)
 
 
 def get_flow_resolver(
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[[PhoneNumberSchema, str], Coroutine[Any, Any, FlowType]]:
     """
     Разрешение зависимостей для метода определения типа клиента.
@@ -39,8 +39,8 @@ def get_flow_resolver(
         """
         try:
             # Проверка наличия клиента в бд через user-data-service
-            response = await client_repository.check_client_exists_by_phone(
-                phone_number=phone.phone_number,
+            response = await profile_repository.check_profile_exists_by_phone(
+                phone_number=phone.root,
                 endpoint_data=endpoint_data,
             )
 

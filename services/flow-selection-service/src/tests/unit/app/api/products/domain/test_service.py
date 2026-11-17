@@ -11,7 +11,7 @@ from src.app.api.products.domain.service import (
     get_get_flow_products,
 )
 from src.app.api.products.storage.repository import (
-    ClientRepository,
+    ProfileRepository,
     ProductRepository,
     get_user_data_session,
 )
@@ -27,14 +27,14 @@ def test_get_user_data_session():
 
 
 @pytest.mark.asyncio
-async def test_resolve_flow_check_client_service_unavailable():
-    class MockRepository(ClientRepository):
-        async def check_client_exists_by_phone(self, *args, **kwargs):
+async def test_resolve_flow_check_profile_service_unavailable():
+    class MockRepository(ProfileRepository):
+        async def check_profile_exists_by_phone(self, *args, **kwargs):
             raise RetryError()
 
-    phone = PhoneNumberSchema(phone_number="70123456789")
+    phone = PhoneNumberSchema(root="70123456789")
 
-    resolve_flow = get_flow_resolver(client_repository=MockRepository())
+    resolve_flow = get_flow_resolver(profile_repository=MockRepository())
 
     with pytest.raises(HTTPException):
         await resolve_flow(phone, "")

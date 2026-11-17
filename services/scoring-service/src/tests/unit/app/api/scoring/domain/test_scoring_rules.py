@@ -35,7 +35,7 @@ from src.app.api.scoring.domain.schema import History as HistorySchema
 def test_scoring_rule_age_rejected(age, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=age,
         monthly_income=10000,
         employment_type=EmploymentType.FREELANCE,
@@ -65,7 +65,7 @@ def test_scoring_rule_age_rejected(age, expected):
 def test_scoring_monthly_income(monthly_income, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=monthly_income,
         employment_type=EmploymentType.FREELANCE,
@@ -90,7 +90,7 @@ def test_scoring_monthly_income(monthly_income, expected):
 def test_scoring_monthly_income_rejected(monthly_income, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=monthly_income,
         employment_type=EmploymentType.FREELANCE,
@@ -114,7 +114,7 @@ def test_scoring_monthly_income_rejected(monthly_income, expected):
 def test_scoring_employment_type(employment_type, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=10000,
         employment_type=employment_type,
@@ -135,7 +135,7 @@ def test_scoring_employment_type(employment_type, expected):
 def test_scoring_employment_type_rejected(employment_type, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=10000,
         employment_type=employment_type,
@@ -159,7 +159,7 @@ def test_scoring_employment_type_rejected(employment_type, expected):
 def test_scoring_has_property(has_property, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=10000,
         employment_type=EmploymentType.FREELANCE,
@@ -190,7 +190,7 @@ def test_scoring_has_property(has_property, expected):
 def test_scoring_rule_pioneer_age(age, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=age,
         monthly_income=10000,
         employment_type=EmploymentType.FREELANCE,
@@ -237,7 +237,7 @@ def test_scoring_rule_age_pioneer_error(scoring_rule):
     (
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=5,
                 monthly_income=10000,
                 employment_type=EmploymentType.FREELANCE,
@@ -247,7 +247,7 @@ def test_scoring_rule_age_pioneer_error(scoring_rule):
         ),
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=5,
                 monthly_income=1,
                 employment_type=EmploymentType.FREELANCE,
@@ -257,7 +257,7 @@ def test_scoring_rule_age_pioneer_error(scoring_rule):
         ),
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=20,
                 monthly_income=10000,
                 employment_type=EmploymentType.UNEMPLOYED,
@@ -281,7 +281,7 @@ def test_pioneer_scoring_rule_sum_none(user_data):
 def test_pioneer_scoring_rule_sum_not_none():
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=20,
         monthly_income=100000,
         employment_type=EmploymentType.FREELANCE,
@@ -313,7 +313,7 @@ def test_pioneer_scoring_rule_sum_not_none():
 def test_scoring_rule_repeater_age(age, expected):
     history_data = None
     user_data = UserDataBaseSchema(
-        phone=PhoneNumberSchema(phone_number="70123456789"),
+        phone=PhoneNumberSchema(root="70123456789"),
         age=age,
         monthly_income=10000,
         employment_type=EmploymentType.FREELANCE,
@@ -424,7 +424,7 @@ def test_repeater_scoring_rule_credit_history_age(history_data, expected):
     (
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=5,
                 monthly_income=10000,
                 employment_type=EmploymentType.FREELANCE,
@@ -450,7 +450,7 @@ def test_repeater_scoring_rule_sum_none(user_data):
     (
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=18,
                 monthly_income=10000,
                 employment_type=EmploymentType.FREELANCE,
@@ -460,7 +460,7 @@ def test_repeater_scoring_rule_sum_none(user_data):
         ),
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=20,
                 monthly_income=1,
                 employment_type=EmploymentType.FREELANCE,
@@ -470,7 +470,7 @@ def test_repeater_scoring_rule_sum_none(user_data):
         ),
         pytest.param(
             UserDataBaseSchema(
-                phone=PhoneNumberSchema(phone_number="70123456789"),
+                phone=PhoneNumberSchema(root="70123456789"),
                 age=20,
                 monthly_income=10000,
                 employment_type=EmploymentType.UNEMPLOYED,

@@ -7,8 +7,8 @@ from requests.exceptions import RetryError
 from src.app.api.products.domain.schema import FlowType, Settings
 from src.app.api.products.domain.schema import Product as ProductSchema
 from src.app.api.products.storage.repository.base_repository import (
-    ClientRepository,
     ProductRepository,
+    ProfileRepository,
 )
 from src.app.database import (
     get_db_products_pioneer_connection,
@@ -40,7 +40,7 @@ class DataServiceProductRepository(ProductRepository):
         raise TypeError(f'Тип сценария "{flow_type}" не поддерживается')
 
 
-class DataServiceClientRepository(ClientRepository):
+class DataServiceProfileRepository(ProfileRepository):
     """
     Класс репозитория клиентов работающий с сервисом данных user-data-service.
     """
@@ -49,7 +49,7 @@ class DataServiceClientRepository(ClientRepository):
         self.settings = settings
         self.session = session
 
-    async def check_client_exists_by_phone(
+    async def check_profile_exists_by_phone(
         self, phone_number: str, endpoint_data: str
     ) -> bool:
         """

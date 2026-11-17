@@ -1,7 +1,7 @@
 from datetime import date
 
 
-class Client:
+class Profile:
     """
     Модель профиля клиента.
 

@@ -115,6 +115,10 @@ disallow_untyped_defs = false
 disallow_incomplete_defs = false
 disable_error_code = ["arg-type", "union-attr", "call-arg", "abstract"]
 
+[[tool.mypy.overrides]]
+module = ["aiokafka", "aiokafka.*"]
+ignore_missing_imports = true
+
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"

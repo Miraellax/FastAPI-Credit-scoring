@@ -1,5 +1,87 @@
 from datetime import date
 
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+)
+from sqlalchemy.orm import declarative_base
+
+Base = declarative_base()
+base_metadata = Base.metadata
+
+
+class PGProfile(Base):  # type: ignore [valid-type, misc]
+    __tablename__ = "profile"
+
+    id = Column(Integer, primary_key=True, nullable=False, unique=True)
+    phone = Column(
+        Integer,
+        CheckConstraint("CHAR_LENGTH(phone::TEXT) = 11", name="char_length_11"),
+        CheckConstraint("LEFT(phone::text, 1) = '7'", name="first_digit_7"),
+        nullable=False,
+        unique=True,
+    )
+    age = Column(
+        Integer,
+        CheckConstraint("age > 0 AND age < 120", name="age_between_1_and_119"),
+        nullable=False,
+    )
+    monthly_income = Column(
+        Integer,
+        CheckConstraint("monthly_income >= 0", name="monthly_income_positive"),
+        nullable=False,
+    )
+    employment_type_id = Column(
+        Integer, ForeignKey("employment_type.id"), nullable=False
+    )
+    has_property = Column(Boolean, nullable=False)
+
+
+class PGEmploymentType(Base):  # type: ignore [valid-type, misc]
+    __tablename__ = "employment_type"
+
+    id = Column(Integer, primary_key=True, nullable=False, unique=True)
+    employment_type = Column(String, nullable=False, unique=True)
+
+
+class PGHistory(Base):  # type: ignore [valid-type, misc]
+    __tablename__ = "history"
+
+    loan_id = Column(String, primary_key=True, nullable=False, unique=True)
+    owner_id = Column(Integer, ForeignKey("client.id"), nullable=False)
+    product_name = Column(String, nullable=False, unique=True)
+    amount = Column(
+        Integer, CheckConstraint("amount > 0", name="amount_positive"), nullable=False
+    )
+    issue_date = Column(DateTime, nullable=False)
+    term_days = Column(Integer, nullable=False)
+    status = Column(String, nullable=False)
+    close_date = Column(DateTime, nullable=True)
+
+
+class PGProduct(Base):  # type: ignore [valid-type, misc]
+    __tablename__ = "product"
+
+    id = Column(Integer, primary_key=True, nullable=False, unique=True)
+    name = Column(String, nullable=False, unique=True)
+    max_amount = Column(
+        Integer,
+        CheckConstraint("max_amount > 0", name="max_amount_positive"),
+        nullable=False,
+    )
+    term_days = Column(
+        Integer,
+        CheckConstraint("term_days > 0", name="term_days_positive"),
+        nullable=False,
+    )
+    interest_rate_daily = Column(Float, nullable=False)
+
 
 class Client:
     """

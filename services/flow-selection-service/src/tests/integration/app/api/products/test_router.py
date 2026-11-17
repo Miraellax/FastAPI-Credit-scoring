@@ -6,8 +6,15 @@ from requests.exceptions import RetryError
 from src.app.api.products.domain.schema import FlowType
 from src.app.service import app
 from src.app.api.products.storage.repository import get_data_service_config
-from src.app.api.products.storage.repository import get_user_data_session, get_client_repository, get_product_repository
-from src.app.api.products.storage.repository.data_service_repository import DataServiceClientRepository, DataServiceProductRepository
+from src.app.api.products.storage.repository import (
+    get_user_data_session,
+    get_client_repository,
+    get_product_repository,
+)
+from src.app.api.products.storage.repository.data_service_repository import (
+    DataServiceClientRepository,
+    DataServiceProductRepository,
+)
 
 
 @pytest.mark.parametrize(
@@ -23,7 +30,7 @@ def test_post_get_products_successful(
     expected_flow_type,
     expected_product_length,
     get_mock_settings,
-    mock_get_user_data_response
+    mock_get_user_data_response,
 ):
     class MockUserDataServiceSession:
         def get(self, *args, **kwargs):
@@ -39,15 +46,14 @@ def test_post_get_products_successful(
         yield DataServiceClientRepository(
             session=MockUserDataServiceSession(), settings=get_mock_settings
         )
+
     async def mock_get_product_repository():
         yield DataServiceProductRepository(
             session=MockUserDataServiceSession(), settings=get_mock_settings
         )
 
     body = {
-        "phone": {
-            "phone_number": "70123456789"
-        }
+        "phone": {"phone_number": "70123456789"}
     }
 
     app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
@@ -72,14 +78,14 @@ def test_post_get_products_service_unavailable_get_client(
             raise RetryError()
 
     body = {
-        "phone": {
-            "phone_number": "70123456789"
-        }
+        "phone": {"phone_number": "70123456789"}
     }
+
     async def mock_get_client_repository():
         yield DataServiceClientRepository(
             session=MockUserDataServiceSession(), settings=get_mock_settings
         )
+
     async def mock_get_product_repository():
         yield DataServiceProductRepository(
             session=MockUserDataServiceSession(), settings=get_mock_settings
@@ -98,19 +104,12 @@ def test_post_get_products_service_unavailable_get_client(
 
 def test_post_get_products_unproccesable_input(test_client, get_mock_settings):
     async def mock_get_client_repository():
-        yield DataServiceClientRepository(
-            session=None, settings=get_mock_settings
-        )
-    async def mock_get_product_repository():
-        yield DataServiceProductRepository(
-            session=None, settings=get_mock_settings
-        )
+        yield DataServiceClientRepository(session=None, settings=get_mock_settings)
 
-    body = {
-        "phone": {
-            "phone_number": "aboba"
-        }
-    }
+    async def mock_get_product_repository():
+        yield DataServiceProductRepository(session=None, settings=get_mock_settings)
+
+    body = {"phone": {"phone_number": "aboba"}}
     app.dependency_overrides[get_data_service_config] = lambda: get_mock_settings
     app.dependency_overrides[get_client_repository] = mock_get_client_repository
     app.dependency_overrides[get_product_repository] = mock_get_product_repository

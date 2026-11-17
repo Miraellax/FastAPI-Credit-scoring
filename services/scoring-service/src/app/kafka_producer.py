@@ -3,8 +3,8 @@ from logging import getLogger
 from typing import Any
 
 import yaml
-from aiokafka import AIOKafkaProducer  # type: ignore[import-untyped]
-from aiokafka.errors import KafkaConnectionError  # type: ignore[import-untyped]
+from aiokafka import AIOKafkaProducer
+from aiokafka.errors import KafkaConnectionError
 
 from src.app.api.scoring.domain.schema import KafkaSettings
 

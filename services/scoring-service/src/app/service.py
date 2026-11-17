@@ -1,9 +1,11 @@
+from contextlib import asynccontextmanager
 from logging import INFO, FileHandler, StreamHandler, basicConfig
 
 import uvicorn
 from fastapi import FastAPI
 
 from src.app.api.scoring.router import router as router_scoring
+from src.app.kafka_producer import KafkaProducer, get_kafka_config
 
 basicConfig(
     level=INFO,
@@ -15,7 +17,20 @@ basicConfig(
 )
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
+
+    kafka_producer = KafkaProducer(kafka_config=get_kafka_config())
+    _app.state.kafka_producer = kafka_producer
+
+    await kafka_producer.start()
+
+    yield
+
+    await kafka_producer.stop()
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.include_router(router_scoring)
 

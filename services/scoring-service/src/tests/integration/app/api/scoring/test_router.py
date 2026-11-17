@@ -399,7 +399,6 @@ from unittest.mock import AsyncMock
 #     )
 
 #     body = {"phone_number": {"phone_number": user_data["client"]["phone"]["phone_number"]}, "products": []}
-
 #     response = test_client.post("/api/scoring/repeater", json=body)
 
 #     assert response.status_code == status.HTTP_200_OK
@@ -433,7 +432,6 @@ from unittest.mock import AsyncMock
 #     )
 
 #     body = {"phone_number": {"phone_number": phone_number}, "products": []}
-
 #     response = test_client.post("/api/scoring/repeater", json=body)
 
 #     assert response.status_code == expected

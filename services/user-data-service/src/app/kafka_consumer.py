@@ -3,8 +3,8 @@ import json
 from logging import getLogger
 
 import yaml
-from aiokafka import AIOKafkaConsumer, ConsumerRecord  # type: ignore[import-untyped]
-from aiokafka.errors import KafkaConnectionError  # type: ignore[import-untyped]
+from aiokafka import AIOKafkaConsumer, ConsumerRecord
+from aiokafka.errors import KafkaConnectionError
 
 from src.app.api.user_data.domain.schema import History as HistorySchema
 from src.app.api.user_data.domain.schema import KafkaSettings, PutUserDataRequest

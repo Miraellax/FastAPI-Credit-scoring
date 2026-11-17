@@ -22,14 +22,6 @@ class Client:
     ):
         """
         Инициализация модели.
-
-        Args:
-            id (int): Уникальный идентификатор.
-            phone (str): Номер телефона.
-            age (int): Возраст.
-            monthly_income (int): Ежемесячный доход (в копейках).
-            employment_type (str): Тип занятости.
-            has_property (bool): True - имеет недвижимость, False - не имеет.
         """
         self.id = id
         self.phone = phone
@@ -61,13 +53,6 @@ class Product:
     ):
         """
         Инициализация модели.
-
-        Args:
-            id (int): Уникальный идентификатор.
-            name (str): Название.
-            max_amount (int): Максимальная сумма кредита (в копейках).
-            term_days (int): Срок кредита в днях.
-            interest_rate_daily (float): Ежедневная процентная ставка.
         """
         self.id = id
         self.name = name

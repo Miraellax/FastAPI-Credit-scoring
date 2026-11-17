@@ -12,7 +12,6 @@ from src.app.api.scoring.storage.repository.base_repository import ClientReposit
 from src.app.api.scoring.storage.repository.data_service_repository import (
     DataServiceClientRepository,
 )
-from src.app.kafka_producer import KafkaProducer, get_kafka_config
 
 
 def get_data_service_config() -> Settings:
@@ -49,32 +48,19 @@ def get_user_data_session(
     return session
 
 
-kafka_producer = None
-
-
-async def get_kafka_producer() -> AsyncGenerator[KafkaProducer, Any]:
-    global kafka_producer
-
-    if kafka_producer is None:
-        kafka_producer = KafkaProducer(kafka_config=get_kafka_config())
-    await kafka_producer.start()
-
-    yield kafka_producer
-
-    await kafka_producer.stop()
-
-
 async def get_client_repository(
-    kafka_producer: Annotated[(KafkaProducer), Depends(get_kafka_producer)],
+    # kafka_producer: Annotated[(KafkaProducer), Depends(get_kafka_producer)],
 ) -> AsyncGenerator[ClientRepository, Any]:
     """
     Получение репозитория клиентов с подключением к сервису данных.
     """
+    from src.app.service import app
+
     data_service_settings = get_data_service_config()
     data_service_session = get_user_data_session(data_service_settings)
 
     yield DataServiceClientRepository(
         session=data_service_session,
         settings=data_service_settings,
-        kafka_producer=kafka_producer,
+        kafka_producer=app.state.kafka_producer,
     )

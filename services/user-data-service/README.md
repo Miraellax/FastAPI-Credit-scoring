@@ -10,7 +10,19 @@
 Сервис использует Python версии 3.13.15.
 
 ## Настройка окружения
-"Базы данных" клиентов и продуктов хранятся в переменных в памяти сервиса (`services\user-data-service\src\app\database.py`).
+Для настройки подключения к PostgreSQL **необходимо создать** `.env` файл в корне проекта (`\homework\.env`) со следующими значениями:
+
+```
+DB_USER=shift_user
+DB_PASS=shift_password
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=data_service
+```
+
+Для подключения к базе данных необходимо поднять контейнер PostgreSQL - docker-compose для БД описан в файле `\homework\docker-compose.yaml`.
+
+Перед запуском необходимо **применить миграции alembic** с помощью команды - `alembic upgrade head`.
 
 Для конфигурации подключения к Kafka для получения данных для записи в бд создан файл `config.yaml` формата:
 
@@ -28,9 +40,6 @@ kafka:
     scoring_results: "scoring_results"
 ```
 
-
-Функции `get_db_clients_connection()` и `get_db_histories_connection()` симулируют получение соединения с БД для дальнейшего получения данных клиентов и кредитных историй.
-
 ## Запуск сервиса
 Сервис может быть запущен с помощью команд в консоли, необходимо:
 1. Спуститься из корня проекта в директорию сервиса - `cd .\services\user-data-service\`
@@ -40,6 +49,7 @@ kafka:
 
 Также сервис может быть запущен как часть системы в Docker:
 1. Из корня проекта запустить команду `docker-compose up --build`
+2. Применить миграции alembic с помощью команды `alembic upgrade head`.
 
 ![alt text](docs/docker_compose_result.PNG)
 

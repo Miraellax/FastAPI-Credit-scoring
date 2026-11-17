@@ -5,13 +5,19 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import ValidationError
 
-from .domain.schema import GetUserDataResult, PutUserDataRequest, PutUserDataResponse
-from .domain.schema import History as HistorySchema
-from .domain.schema import HistoryEditable as HistoryEditableSchema
-from .domain.schema import PhoneNumber as PhoneNumberSchema
-from .domain.schema import UserData as UserDataSchema
-from .domain.schema import UserDataEditable as UserDataEditableSchema
-from .domain.service import (
+from src.app.api.user_data.domain.schema import (
+    GetUserDataResult,
+    PutUserDataRequest,
+    PutUserDataResponse,
+)
+from src.app.api.user_data.domain.schema import History as HistorySchema
+from src.app.api.user_data.domain.schema import HistoryEditable as HistoryEditableSchema
+from src.app.api.user_data.domain.schema import PhoneNumber as PhoneNumberSchema
+from src.app.api.user_data.domain.schema import UserData as UserDataSchema
+from src.app.api.user_data.domain.schema import (
+    UserDataEditable as UserDataEditableSchema,
+)
+from src.app.api.user_data.domain.service import (
     get_create_or_update_history_data,
     get_create_profile_and_history,
     get_get_client_by_phone,

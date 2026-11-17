@@ -7,25 +7,25 @@ from src.app.api.user_data.domain.schema import UserData as UserDataSchema
 from src.app.api.user_data.domain.schema import UserDataCreate as UserDataCreateSchema
 
 
-class ClientRepository:
+class ProfileRepository:
     """
     Базовый класс репозитория для клиентов.
     """
 
     @abstractmethod
-    def get_client_data_by_phone(self, phone: str) -> UserDataSchema | None:
+    async def get_profile_data_by_phone(self, phone: str) -> UserDataSchema | None:
         """
         Получение данных профиля клиента по номеру телефона.
         """
 
     @abstractmethod
-    def post_client(self, client: UserDataCreateSchema) -> UserDataSchema:
+    async def post_profile(self, profile: UserDataCreateSchema) -> UserDataSchema:
         """
         Сохранение профиля клиента.
         """
 
     @abstractmethod
-    def update_client(self, client: UserDataSchema) -> UserDataSchema | None:
+    async def update_profile(self, profile: UserDataSchema) -> UserDataSchema | None:
         """
         Обновление данных профиля клиента.
         """
@@ -37,25 +37,25 @@ class HistoryRepository:
     """
 
     @abstractmethod
-    def get_history_by_id(self, loan_id: str) -> HistorySchema | None:
+    async def get_history_by_id(self, loan_id: str) -> HistorySchema | None:
         """
         Получение данных записи кредитной истории по id записи.
         """
 
     @abstractmethod
-    def get_history_by_owner_id(self, client_id: int) -> list[HistorySchema]:
+    async def get_history_by_owner_id(self, profile_id: int) -> list[HistorySchema]:
         """
         Получение всех записей кредитной истории клиента по id его профиля.
         """
 
     @abstractmethod
-    def post_history(self, history: HistoryCreateSchema) -> HistorySchema:
+    async def post_history(self, history: HistoryCreateSchema) -> HistorySchema:
         """
         Сохранение записи кредитной истории.
         """
 
     @abstractmethod
-    def update_history_set_status_to_closed(
+    async def update_history_set_status_to_closed(
         self, loan_id: str, close_date: date
     ) -> HistorySchema:
         """

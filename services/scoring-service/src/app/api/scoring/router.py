@@ -21,7 +21,7 @@ from src.app.api.scoring.domain.scoring_rules import (
     get_repeater_scoring_rule,
 )
 from src.app.api.scoring.domain.service import (
-    get_check_client_is_pioneer,
+    get_check_profile_is_pioneer,
     get_get_client_profile_and_history_by_number,
     get_pioneer_decision_resolver,
     get_repeater_decision_resolver,
@@ -36,11 +36,11 @@ router = APIRouter(prefix="/api/scoring", tags=["Scoring"])
 
 @router.post("/pioneer", response_model=ClientScoringResult)
 async def post_get_pioneer_client_scoring(
-    client_scoring_data: PioneerClientScoringRequest,
+    profile_scoring_data: PioneerClientScoringRequest,
     scoring_rule_pioneer: Annotated[ScoringRule, Depends(get_pioneer_scoring_rule)],
-    check_client_is_pioneer: Annotated[
+    check_profile_is_pioneer: Annotated[
         Callable[[PhoneNumberSchema, str], bool],
-        Depends(get_check_client_is_pioneer),
+        Depends(get_check_profile_is_pioneer),
     ],
     pioneer_decision_resolver: Annotated[
         Callable[
@@ -60,19 +60,19 @@ async def post_get_pioneer_client_scoring(
     endpoint_data = "POST /api/scoring/pioneer"
 
     # Проверка не существования клиента в БД
-    is_pioneer = check_client_is_pioneer(
-        client_scoring_data.user_data.phone, endpoint_data
+    is_pioneer = check_profile_is_pioneer(
+        profile_scoring_data.user_data.phone, endpoint_data
     )
     if not is_pioneer:
         status_code = status.HTTP_400_BAD_REQUEST
         msg = (
             "Пользователь с номером "
-            + f"{client_scoring_data.user_data.phone.phone_number} не pioneer"
+            + f"{profile_scoring_data.user_data.phone.root} не pioneer"
         )
 
         logger.error(
             f"{endpoint_data} "
-            + f"phone_number={client_scoring_data.user_data.phone.phone_number} "
+            + f"phone_number={profile_scoring_data.user_data.phone.root} "
             + f"status={status_code} msg={msg}"
         )
         raise HTTPException(
@@ -82,14 +82,14 @@ async def post_get_pioneer_client_scoring(
 
     # Оценка клиента
     score = scoring_rule_pioneer.get_score(
-        client_data=client_scoring_data.user_data, history_data=None
+        client_data=profile_scoring_data.user_data, history_data=None
     )
     # Выбор продукта из списка на основе оценки
-    product = get_score_product_pioneer(client_scoring_data.products, score)
+    product = get_score_product_pioneer(profile_scoring_data.products, score)
     # Определение решения и сохранение клиента в базу при успехе
     decision = await pioneer_decision_resolver(
         product,
-        client_scoring_data.user_data,
+        profile_scoring_data.user_data,
         endpoint_data,
     )
 
@@ -100,7 +100,7 @@ async def post_get_pioneer_client_scoring(
 
 @router.post("/repeater", response_model=ClientScoringResult)
 async def post_get_repeater_client_scoring(
-    client_scoring_data: RepeaterClientScoringRequest,
+    profile_scoring_data: RepeaterClientScoringRequest,
     get_client_data_by_number: Annotated[
         Callable[[PhoneNumberSchema, str], tuple[UserDataSchema, list[HistorySchema]]],
         Depends(get_get_client_profile_and_history_by_number),
@@ -125,20 +125,20 @@ async def post_get_repeater_client_scoring(
 
     # Получение данных клиента
     client_profile, client_history = get_client_data_by_number(
-        client_scoring_data.phone_number, endpoint_data
+        profile_scoring_data.phone_number, endpoint_data
     )
 
     # Оценка клиента
     score = scoring_rule_repeater.get_score(client_profile, client_history)
     # Выбор продукта из списка на основе оценки
     product = get_score_product_repeater(
-        client_scoring_data.products, score, client_history
+        profile_scoring_data.products, score, client_history
     )
     # Определение решения и сохранение выбранного продукта в базу при успехе
     decision = await repeater_decision_resolver(
         product,
         client_profile.id,
-        client_scoring_data.phone_number,
+        profile_scoring_data.phone_number,
         endpoint_data,
     )
 

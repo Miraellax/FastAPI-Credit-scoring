@@ -1,7 +1,7 @@
 from decimal import Decimal
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -87,7 +87,7 @@ class Product(ProductBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class PhoneNumber(BaseModel):
+class PhoneNumber(RootModel[str]):
     """
     Схема валидации номера телефона.
 
@@ -96,15 +96,15 @@ class PhoneNumber(BaseModel):
             и состоять из 11 цифр.
     """
 
-    phone_number: str
+    root: str
 
     @model_validator(mode="after")
     def validate_number_(self):  # type: ignore [no-untyped-def]
-        if not self.phone_number.isdigit():
+        if not self.root.isdigit():
             raise ValueError("Номер должен состоять только из цифр")
-        if len(self.phone_number) != 11:
+        if len(self.root) != 11:
             raise ValueError("Номер должен состоять из 11 цифр")
-        if self.phone_number[0] != "7":
+        if self.root[0] != "7":
             raise ValueError('Номер должен начинаться на "7"')
         return self
 

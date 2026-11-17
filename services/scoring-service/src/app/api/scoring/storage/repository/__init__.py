@@ -8,9 +8,9 @@ from requests.adapters import HTTPAdapter
 from urllib3 import Retry
 
 from src.app.api.scoring.domain.schema import Settings
-from src.app.api.scoring.storage.repository.base_repository import ClientRepository
+from src.app.api.scoring.storage.repository.base_repository import ProfileRepository
 from src.app.api.scoring.storage.repository.data_service_repository import (
-    DataServiceClientRepository,
+    DataServiceProfileRepository,
 )
 
 
@@ -48,9 +48,7 @@ def get_user_data_session(
     return session
 
 
-async def get_client_repository(
-    # kafka_producer: Annotated[(KafkaProducer), Depends(get_kafka_producer)],
-) -> AsyncGenerator[ClientRepository, Any]:
+async def get_profile_repository() -> AsyncGenerator[ProfileRepository, Any]:
     """
     Получение репозитория клиентов с подключением к сервису данных.
     """
@@ -59,7 +57,7 @@ async def get_client_repository(
     data_service_settings = get_data_service_config()
     data_service_session = get_user_data_session(data_service_settings)
 
-    yield DataServiceClientRepository(
+    yield DataServiceProfileRepository(
         session=data_service_session,
         settings=data_service_settings,
         kafka_producer=app.state.kafka_producer,

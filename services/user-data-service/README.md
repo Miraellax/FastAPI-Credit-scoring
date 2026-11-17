@@ -453,8 +453,10 @@ Response body:
 
 Созданы интеграционные тесты для проверки сценариев создания/обновления данных и возможных кодов ошибки.
 
-Фикстуры для тестовых баз данных в памяти и тестовый клиент для интеграционных тестов вынесены в conftest.py.
+Фикстуры для инициализации тестовой PostreSQL базы данных и тестовый клиент для интеграционных тестов вынесены в conftest.py.
+
+Для выполнения тестов необходимо поднять Docker контейнер Postgres с помощью `docker-compose up` по пути `services\user-data-service\src\tests\docker-compose.yaml`.
 
 Результаты тестирования и отчет покрытия кода:
 
-![alt text](docs/5011_test_coverage_report_user_data.PNG)
+![alt text](docs/5043_2_test_coverage_report.PNG)

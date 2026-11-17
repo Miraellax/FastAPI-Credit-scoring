@@ -15,8 +15,8 @@ from src.app.api.scoring.domain.schema import (
 )
 from src.app.api.scoring.domain.schema import UserData as UserDataSchema
 from src.app.api.scoring.domain.schema import UserDataCreate as UserDataCreateSchema
-from src.app.api.scoring.storage.repository import get_client_repository
-from src.app.api.scoring.storage.repository.base_repository import ClientRepository
+from src.app.api.scoring.storage.repository import get_profile_repository
+from src.app.api.scoring.storage.repository.base_repository import ProfileRepository
 
 logger = getLogger(__name__)
 
@@ -48,7 +48,7 @@ def get_score_product_pioneer(
 
 
 def get_pioneer_decision_resolver(
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[
     [ProductSchema | None, UserDataCreateSchema, str],
     Coroutine[Any, Any, ScoringDecisionType],
@@ -62,7 +62,7 @@ def get_pioneer_decision_resolver(
 
     async def pioneer_decision_resolver(
         product: ProductSchema | None,
-        client_data: UserDataCreateSchema,
+        profile_data: UserDataCreateSchema,
         endpoint_data: str,
     ) -> ScoringDecisionType:
         """
@@ -74,7 +74,7 @@ def get_pioneer_decision_resolver(
         if product is not None:
             # owner_id определяется при загрузке клиента в БД
             loan_id = (
-                f"loan_{client_data.phone.phone_number}_"
+                f"loan_{profile_data.phone.root}_"
                 + f"{datetime.now(tz=UTC).strftime('%Y%m%d%H%M%S')}"
             )
             history = HistoryCreateSchema(
@@ -88,8 +88,8 @@ def get_pioneer_decision_resolver(
                 close_date=None,
             )
             # Сохранение клиента и продукта при успешно выбранном продукте
-            response_code = await client_repository.post_client_and_history(
-                client=client_data, history=history, endpoint_data=endpoint_data
+            response_code = await profile_repository.post_profile_and_history(
+                profile=profile_data, history=history, endpoint_data=endpoint_data
             )
             if (
                 response_code != status.HTTP_201_CREATED
@@ -102,7 +102,7 @@ def get_pioneer_decision_resolver(
                 )
 
                 logger.error(
-                    f"{endpoint_data} phone_number={client_data.phone.phone_number} "
+                    f"{endpoint_data} phone_number={profile_data.phone.root} "
                     + f"status={status_code} msg={msg}"
                 )
                 raise HTTPException(
@@ -116,8 +116,8 @@ def get_pioneer_decision_resolver(
     return pioneer_decision_resolver
 
 
-def get_check_client_is_pioneer(
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+def get_check_profile_is_pioneer(
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[[PhoneNumberSchema, str], bool]:
     """
     Разрешение зависимостей для метода определения статуса клиента - pioneer/repeater.
@@ -126,7 +126,7 @@ def get_check_client_is_pioneer(
         Метод определения статуса клиента.
     """
 
-    def check_client_is_pioneer(
+    def check_profile_is_pioneer(
         phone_number: PhoneNumberSchema, endpoint_data: str
     ) -> bool:
         """
@@ -135,8 +135,8 @@ def get_check_client_is_pioneer(
         Args:
             endpoint_data (str): Путь эндпоинта для логирования ошибок.
         """
-        response_code, _, _ = client_repository.get_client_data_by_phone(
-            phone_number=phone_number.phone_number,
+        response_code, _, _ = profile_repository.get_client_data_by_phone(
+            phone_number=phone_number.root,
             endpoint_data=endpoint_data,
         )
         if response_code == status.HTTP_200_OK:
@@ -150,7 +150,7 @@ def get_check_client_is_pioneer(
         )
 
         logger.error(
-            f"{endpoint_data} phone_number={phone_number.phone_number}"
+            f"{endpoint_data} phone_number={phone_number.root}"
             + f"status={response_code} msg={msg}"
         )
         raise HTTPException(
@@ -158,11 +158,11 @@ def get_check_client_is_pioneer(
             detail=msg,
         )
 
-    return check_client_is_pioneer
+    return check_profile_is_pioneer
 
 
 def get_get_client_profile_and_history_by_number(
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[[PhoneNumberSchema, str], tuple[UserDataSchema, list[HistorySchema]]]:
     """
     Разрешение зависимостей для метода получения данных профиля и кредитной истории.
@@ -181,17 +181,17 @@ def get_get_client_profile_and_history_by_number(
             endpoint_data (str): Путь эндпоинта для логирования ошибок.
         """
         response_code, client_profile, client_history = (
-            client_repository.get_client_data_by_phone(
-                phone_number=phone_number.phone_number,
+            profile_repository.get_client_data_by_phone(
+                phone_number=phone_number.root,
                 endpoint_data=endpoint_data,
             )
         )
         if response_code == status.HTTP_404_NOT_FOUND or client_profile is None:
             status_code = status.HTTP_404_NOT_FOUND
-            msg = f"Пользователь с номером {phone_number.phone_number} не найден"
+            msg = f"Пользователь с номером {phone_number.root} не найден"
 
             logger.error(
-                f"{endpoint_data} phone_number={phone_number.phone_number} "
+                f"{endpoint_data} phone_number={phone_number.root} "
                 + f"status={status_code} msg={msg}"
             )
             raise HTTPException(
@@ -202,11 +202,11 @@ def get_get_client_profile_and_history_by_number(
             status_code = status.HTTP_404_NOT_FOUND
             msg = (
                 "Данные кредитной истории пользователя с номером "
-                + f"{phone_number.phone_number} не найдены"
+                + f"{phone_number.root} не найдены"
             )
 
             logger.error(
-                f"{endpoint_data} phone_number={phone_number.phone_number}"
+                f"{endpoint_data} phone_number={phone_number.root}"
                 + f"status={status_code} msg={msg}"
             )
             raise HTTPException(
@@ -270,7 +270,7 @@ def get_score_product_repeater(
 
 
 def get_repeater_decision_resolver(
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[
     [ProductSchema | None, int, PhoneNumberSchema, str],
     Coroutine[Any, Any, ScoringDecisionType],
@@ -284,7 +284,7 @@ def get_repeater_decision_resolver(
 
     async def repeater_decision_resolver(
         product: ProductSchema | None,
-        client_id: int,
+        profile_id: int,
         phone_number: PhoneNumberSchema,
         endpoint_data: str,
     ) -> ScoringDecisionType:
@@ -301,12 +301,12 @@ def get_repeater_decision_resolver(
         if product is not None:
             # Сохранение продукта в историю при успешно выбранном продукте
             loan_id = (
-                f"loan_{phone_number.phone_number}_"
+                f"loan_{phone_number.root}_"
                 + f"{datetime.now(tz=UTC).strftime('%Y%m%d%H%M%S')}"
             )
             history = HistoryCreateSchema(
                 loan_id=loan_id,
-                owner_id=client_id,
+                owner_id=profile_id,
                 product_name=product.name,
                 amount=product.max_amount,
                 issue_date=datetime.now(tz=UTC).date(),
@@ -314,7 +314,7 @@ def get_repeater_decision_resolver(
                 status=ProductStatuses.OPEN,
                 close_date=None,
             )
-            response_code = await client_repository.post_history(
+            response_code = await profile_repository.post_history(
                 phone_number=phone_number,
                 history=history,
                 endpoint_data=endpoint_data,
@@ -330,7 +330,7 @@ def get_repeater_decision_resolver(
                 )
 
                 logger.error(
-                    f"{endpoint_data} phone_number={phone_number.phone_number} "
+                    f"{endpoint_data} phone_number={phone_number.root} "
                     + f"status={status_code} msg={msg}"
                 )
                 raise HTTPException(

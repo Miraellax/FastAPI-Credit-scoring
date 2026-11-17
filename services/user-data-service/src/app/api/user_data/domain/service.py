@@ -1,6 +1,6 @@
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, status
 
@@ -14,18 +14,18 @@ from src.app.api.user_data.domain.schema import (
     UserDataEditable as UserDataEditableSchema,
 )
 from src.app.api.user_data.storage.repository import (
-    get_client_repository,
     get_history_repository,
+    get_profile_repository,
 )
 from src.app.api.user_data.storage.repository.base_repository import (
-    ClientRepository,
     HistoryRepository,
+    ProfileRepository,
 )
 
 
-def get_get_client_by_phone(
-    clients_repository: Annotated[ClientRepository, Depends(get_client_repository)],
-) -> Callable[[PhoneNumberSchema], UserDataSchema | None]:
+def get_get_profile_by_phone(
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
+) -> Callable[[PhoneNumberSchema], Coroutine[Any, Any, UserDataSchema | None]]:
     """
     Разрешение зависимостей для метода получения данных клиента по номеру телефона.
 
@@ -33,20 +33,22 @@ def get_get_client_by_phone(
         Метод получения данных клиента по номеру телефона.
     """
 
-    def get_client_by_phone(phone_number: PhoneNumberSchema) -> UserDataSchema | None:
+    async def get_profile_by_phone(
+        phone_number: PhoneNumberSchema,
+    ) -> UserDataSchema | None:
         """
         Получение данных профиля клиента по номеру телефона.
         """
-        return clients_repository.get_client_data_by_phone(
-            phone=phone_number.phone_number
+        return await profile_repository.get_profile_data_by_phone(
+            phone=phone_number.root
         )
 
-    return get_client_by_phone
+    return get_profile_by_phone
 
 
 def get_get_client_history(
     history_repository: Annotated[HistoryRepository, Depends(get_history_repository)],
-) -> Callable[[int], list[HistorySchema]]:
+) -> Callable[[int], Coroutine[Any, Any, list[HistorySchema]]]:
     """
     Метод с разрешением зависимостей для получения кредитной истории клиента.
 
@@ -54,18 +56,21 @@ def get_get_client_history(
         Метод получения кредитной истории клиента.
     """
 
-    def get_client_history(client_id: int) -> list[HistorySchema]:
+    async def get_client_history(profile_id: int) -> list[HistorySchema]:
         """
         Получение кредитной истории клиента по его id.
         """
-        return history_repository.get_history_by_owner_id(client_id=client_id)
+        return await history_repository.get_history_by_owner_id(profile_id=profile_id)
 
     return get_client_history
 
 
 def get_update_profile_data_by_phone(
-    clients_repository: Annotated[ClientRepository, Depends(get_client_repository)],
-) -> Callable[[UserDataEditableSchema, PhoneNumberSchema], UserDataSchema | None]:
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
+) -> Callable[
+    [UserDataEditableSchema, PhoneNumberSchema],
+    Coroutine[Any, Any, UserDataSchema | None],
+]:
     """
     Разрешение зависимостей для метода обновления профиля клиента по номеру телефона.
 
@@ -73,20 +78,20 @@ def get_update_profile_data_by_phone(
         Метод для обновления данных профиля клиента в БД.
     """
 
-    def update_profile_data_by_phone(
+    async def update_profile_data_by_phone(
         profile: UserDataEditableSchema, phone_number: PhoneNumberSchema
     ) -> UserDataSchema | None:
         """
         Обновление изменяемых данных профиля клиента в БД по номеру телефона.
         """
-        old_client = clients_repository.get_client_data_by_phone(
-            phone=phone_number.phone_number
+        old_profile = await profile_repository.get_profile_data_by_phone(
+            phone=phone_number.root
         )
-        if old_client is None:
+        if old_profile is None:
             raise KeyError("Профиль клиента для обновления данных не найден")
 
-        client = UserDataSchema(
-            id=old_client.id,
+        profile = UserDataSchema(
+            id=old_profile.id,
             age=profile.age,
             monthly_income=profile.monthly_income,
             employment_type=profile.employment_type,
@@ -94,7 +99,7 @@ def get_update_profile_data_by_phone(
             phone=phone_number,
         )
         try:
-            result = clients_repository.update_client(client=client)
+            result = await profile_repository.update_profile(profile=profile)
         except Exception as err:
             raise Exception(f"Не удалось обновить данные клиента: {err}") from err
 
@@ -103,25 +108,25 @@ def get_update_profile_data_by_phone(
     return update_profile_data_by_phone
 
 
-def post_profile_data(
-    client_repository: ClientRepository,
+async def post_profile_data(
+    profile_repository: ProfileRepository,
     profile: UserDataEditableSchema,
     phone_number: PhoneNumberSchema,
 ) -> UserDataSchema:
     """
     Сохранение профиля клиента.
     """
-    client = UserDataCreateSchema(
+    new_profile = UserDataCreateSchema(
         age=profile.age,
         monthly_income=profile.monthly_income,
         employment_type=profile.employment_type,
         has_property=profile.has_property,
         phone=phone_number,
     )
-    return client_repository.post_client(client=client)
+    return await profile_repository.post_profile(profile=new_profile)
 
 
-def post_history_data(
+async def post_history_data(
     history_repository: HistoryRepository, owner_id: int, loan_data: HistorySchema
 ) -> HistorySchema:
     """
@@ -137,15 +142,15 @@ def post_history_data(
         loan_id=loan_data.loan_id,
         owner_id=owner_id,
     )
-    return history_repository.post_history(history=history)
+    return await history_repository.post_history(history=history)
 
 
 def get_create_profile_and_history(
     history_repository: Annotated[HistoryRepository, Depends(get_history_repository)],
-    client_repository: Annotated[ClientRepository, Depends(get_client_repository)],
+    profile_repository: Annotated[ProfileRepository, Depends(get_profile_repository)],
 ) -> Callable[
     [PhoneNumberSchema, UserDataEditableSchema | None, HistorySchema | None],
-    tuple[UserDataSchema, HistorySchema | None],
+    Coroutine[Any, Any, tuple[UserDataSchema, HistorySchema | None]],
 ]:
     """
     Разрешение зависимостей для метода сохранения профиля \
@@ -155,7 +160,7 @@ def get_create_profile_and_history(
         Метод сохранения профиля клиента и записи его кредитной истории.
     """
 
-    def create_profile_and_history(
+    async def create_profile_and_history(
         phone: PhoneNumberSchema,
         profile: UserDataEditableSchema | None,
         loan_entry: HistorySchema | None,
@@ -175,27 +180,27 @@ def get_create_profile_and_history(
             )
         # Сохранение нового пользователя в БД
         try:
-            new_client = post_profile_data(client_repository, profile, phone)
+            new_profile = await post_profile_data(profile_repository, profile, phone)
             new_history = None
         except Exception as err:
             raise Exception(f"Не удалось создать профиль клиента: {err}") from err
         # Сохранение переданной истории в БД
         if loan_entry is not None:
             try:
-                new_history = post_history_data(
-                    history_repository, new_client.id, loan_entry
+                new_history = await post_history_data(
+                    history_repository, new_profile.id, loan_entry
                 )
             except Exception as err:
                 raise Exception(
                     f"Не удалось создать запись кредитной истории: {err}"
                 ) from err
 
-        return new_client, new_history
+        return new_profile, new_history
 
     return create_profile_and_history
 
 
-def update_loan_set_status_to_closed(
+async def update_loan_set_status_to_closed(
     history_repository: HistoryRepository, loan_id: str | None, close_date: date | None
 ) -> HistorySchema:
     """
@@ -206,14 +211,17 @@ def update_loan_set_status_to_closed(
     if close_date is None:
         raise ValueError("Не указана дата закрытия кредита")
 
-    return history_repository.update_history_set_status_to_closed(
+    return await history_repository.update_history_set_status_to_closed(
         loan_id=loan_id, close_date=close_date
     )
 
 
 def get_create_or_update_history_data(
     history_repository: Annotated[HistoryRepository, Depends(get_history_repository)],
-) -> Callable[[HistorySchema | HistoryEditableSchema, int], tuple[int, HistorySchema]]:
+) -> Callable[
+    [HistorySchema | HistoryEditableSchema, int],
+    Coroutine[Any, Any, tuple[int, HistorySchema]],
+]:
     """
     Разрешение зависимостей для метода создания или обновления записи кредитной истории.
 
@@ -221,7 +229,7 @@ def get_create_or_update_history_data(
         Метод для поиска записи кредитной истории в БД и ее создания/обновления.
     """
 
-    def get_create_or_update_history_data(
+    async def get_create_or_update_history_data(
         loan_entry: HistorySchema | HistoryEditableSchema, owner_id: int
     ) -> tuple[int, HistorySchema]:
         """
@@ -231,11 +239,15 @@ def get_create_or_update_history_data(
             Код ответа запроса, созданная/обновленная кредитная история.
         """
         # Проверка существования кредитной истории
-        loan_exists_check = history_repository.get_history_by_id(loan_entry.loan_id)
+        loan_exists_check = await history_repository.get_history_by_id(
+            loan_entry.loan_id
+        )
 
         # Обновление статуса существующей кредитной истории
         if loan_exists_check:
-            new_history = update_loan_set_status_to_closed(
+            # Проверка валидности обновляемой истории
+            loan_exists_check.close_date = loan_entry.close_date
+            new_history = await update_loan_set_status_to_closed(
                 history_repository,
                 loan_entry.loan_id,
                 loan_entry.close_date,
@@ -248,7 +260,7 @@ def get_create_or_update_history_data(
                 f"Для создания тип объекта истории должен быть \
                                 {HistorySchema}, передан: {type(loan_entry)}"
             )
-        new_history = post_history_data(history_repository, owner_id, loan_entry)
+        new_history = await post_history_data(history_repository, owner_id, loan_entry)
         return (status.HTTP_201_CREATED, new_history)
 
     return get_create_or_update_history_data

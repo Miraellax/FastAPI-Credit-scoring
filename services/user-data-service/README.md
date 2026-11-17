@@ -459,4 +459,4 @@ Response body:
 
 Результаты тестирования и отчет покрытия кода:
 
-![alt text](docs/5043_2_test_coverage_report.PNG)
+![alt text](docs/5062_test_coverage_report.PNG)

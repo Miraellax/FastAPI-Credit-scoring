@@ -22,20 +22,6 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
-        "product",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("name", sa.String(), nullable=False),
-        sa.Column("max_amount", sa.Integer(), nullable=False),
-        sa.Column("term_days", sa.Integer(), nullable=False),
-        sa.Column("interest_rate_daily", sa.Float(), nullable=False),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("id"),
-        sa.UniqueConstraint("name"),
-    )
-    op.create_check_constraint("max_amount_positive", "product", "max_amount > 0")
-    op.create_check_constraint("term_days_positive", "product", "term_days > 0")
-
-    op.create_table(
         "client",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("phone", sa.BigInteger(), nullable=False),
@@ -74,7 +60,6 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("loan_id"),
         sa.UniqueConstraint("loan_id"),
-        sa.UniqueConstraint("product_name"),
     )
     op.create_check_constraint("amount_positive", "history", "amount > 0")
 
@@ -85,5 +70,4 @@ def downgrade() -> None:
     """Downgrade schema."""
     op.drop_table("history")
     op.drop_table("client")
-    op.drop_table("product")
     # ### end Alembic commands ###

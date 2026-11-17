@@ -22,6 +22,7 @@ from src.app.api.user_data.storage.repository.base_repository import (
     HistoryRepository,
 )
 
+
 @pytest.mark.asyncio
 async def test_get_get_client_by_number_successful(get_mock_client_db):
     class MockRepository(ProfileRepository):
@@ -198,13 +199,13 @@ async def test_get_update_profile_data_by_phone_successful(get_mock_client_db):
         async def get_profile_data_by_phone(self, *args, **kwargs):
             client = get_mock_client_db[0]
             return UserDataSchema(
-                    id=0,
-                    phone=client.phone,
-                    age=client.age,
-                    monthly_income=client.monthly_income,
-                    employment_type=EmploymentType.UNEMPLOYED,
-                    has_property=client.has_property,
-                )
+                id=0,
+                phone=client.phone,
+                age=client.age,
+                monthly_income=client.monthly_income,
+                employment_type=EmploymentType.UNEMPLOYED,
+                has_property=client.has_property,
+            )
 
         async def update_profile(self, *args, **kwargs):
             return UserDataSchema(

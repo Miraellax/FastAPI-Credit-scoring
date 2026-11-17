@@ -32,7 +32,6 @@ async def create_and_delete_database():
     if fixture_used:
         yield
         return
-
     if database_exists(SYNC_TEST_DATABASE_URL):
         drop_database(SYNC_TEST_DATABASE_URL)
     create_database(SYNC_TEST_DATABASE_URL)

@@ -20,7 +20,9 @@ from src.app.api.user_data.domain.schema import EmploymentType
 
 
 @pytest.mark.asyncio
-async def test_get_client_data_by_number_successful(create_and_delete_database, get_mock_db):
+async def test_get_client_data_by_number_successful(
+    create_and_delete_database, get_mock_db
+):
     mock_repository = SQLAlchemyProfileRepository(db=get_mock_db)
     phone_number = PhoneNumberSchema(root="70000000001")
 
@@ -30,7 +32,9 @@ async def test_get_client_data_by_number_successful(create_and_delete_database, 
 
 
 @pytest.mark.asyncio
-async def test_get_client_data_by_number_not_found(create_and_delete_database, get_mock_db):
+async def test_get_client_data_by_number_not_found(
+    create_and_delete_database, get_mock_db
+):
     mock_repository = SQLAlchemyProfileRepository(db=get_mock_db)
     phone_number = PhoneNumberSchema(root="71111111111")
 
@@ -55,7 +59,9 @@ async def test_post_client_successful(create_and_delete_database, get_mock_db):
 
 
 @pytest.mark.asyncio
-async def test_post_client_duplicate_phone_number(create_and_delete_database, get_mock_db):
+async def test_post_client_duplicate_phone_number(
+    create_and_delete_database, get_mock_db
+):
     mock_repository = SQLAlchemyProfileRepository(db=get_mock_db)
     new_client = UserDataCreateSchema(
         phone=PhoneNumberSchema(root="70123456786"),
@@ -108,11 +114,11 @@ async def test_post_history_duplicate_loan_id(create_and_delete_database, get_mo
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "owner_id, expected",
-    (
-        pytest.param(-1, 0, id="successful_0"),
-    ),
+    (pytest.param(-1, 0, id="successful_0"),),
 )
-async def test_get_history_by_owner_id(owner_id, expected, create_and_delete_database, get_mock_db):
+async def test_get_history_by_owner_id(
+    owner_id, expected, create_and_delete_database, get_mock_db
+):
     mock_repository = SQLAlchemyHistoryRepository(db=get_mock_db)
     result = await mock_repository.get_history_by_owner_id(profile_id=owner_id)
 

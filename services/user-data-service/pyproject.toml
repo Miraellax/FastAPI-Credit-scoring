@@ -23,7 +23,8 @@ dependencies = [
     "asyncpg (>=0.32.0,<0.33.0)",
     "dotenv (>=0.9.9,<0.10.0)",
     "sqlalchemy-utils (>=0.43.0,<0.44.0)",
-    "psycopg[binary,pool] (>=3.3.6,<4.0.0)"
+    "psycopg[binary,pool] (>=3.3.6,<4.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)"
 ]
 
 [tool.poetry]
@@ -117,7 +118,7 @@ implicit_reexport = true
 module = ["src.tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
-disable_error_code = ["abstract"]
+disable_error_code = ["abstract", "arg-type"]
 
 [[tool.mypy.overrides]]
 module = ["aiokafka", "aiokafka.*"]

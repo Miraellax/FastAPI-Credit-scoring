@@ -24,7 +24,7 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     healthcheck:
-      test: kafka-topics --bootstrap-server kafka:29092 --list
+      test: kafka-topics --bootstrap-server kafka:9092 --list
       interval: 10s
       timeout: 5s
       retries: 5

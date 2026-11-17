@@ -1,4 +1,5 @@
 import json
+from asyncio import wait_for
 from logging import getLogger
 from typing import Any
 
@@ -71,9 +72,13 @@ class KafkaProducer:
             key = json.dumps(message["phone"]).encode("utf-8")
             value = json.dumps(message).encode("utf-8")
 
-            await self._producer.send_and_wait(self.topic, value=value, key=key)
-        except Exception as err:
-            msg = f"Произошла ошибка при отправке сообщения: {err}"
+            await wait_for(
+                self._producer.send_and_wait(self.topic, value=value, key=key),
+                timeout=5.0,
+            )
+
+        except TimeoutError as err:
+            msg = f"Не удалось установить подключение к Kafka: {err}"
 
             logger.error(msg)
             raise

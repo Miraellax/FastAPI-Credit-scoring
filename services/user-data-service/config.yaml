@@ -6,6 +6,6 @@ data_service:
     delay: 1
 
 kafka:
-  bootstrap_server: "127.0.0.1:9092"
+  bootstrap_server: "localhost:9092"
   consumer_group: "user_data_service"
   topic: "scoring_results"

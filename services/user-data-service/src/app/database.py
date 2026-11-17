@@ -19,7 +19,7 @@ DATABASE_URL = (
     f"postgresql+asyncpg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 )
 
-engine = lazy(lambda: create_async_engine(DATABASE_URL, echo=True))
+engine = lazy(lambda: create_async_engine(DATABASE_URL))
 
 session_maker = lazy(
     lambda: async_sessionmaker(

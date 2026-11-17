@@ -1,6 +1,5 @@
 import pytest
 from fastapi import status
-from datetime import date
 from src.app.service import app
 from src.app.database import get_db
 

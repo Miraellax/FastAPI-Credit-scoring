@@ -1,11 +1,9 @@
 from datetime import date
-from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
     String,
@@ -58,23 +56,3 @@ class History(Base):  # type: ignore [valid-type, misc]
     term_days: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
     close_date: Mapped[date] = mapped_column(DateTime, nullable=True)
-
-
-class Product(Base):  # type: ignore [valid-type, misc]
-    __tablename__ = "product"
-
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, nullable=False, unique=True
-    )
-    name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    max_amount: Mapped[int] = mapped_column(
-        Integer,
-        CheckConstraint("max_amount > 0", name="max_amount_positive"),
-        nullable=False,
-    )
-    term_days: Mapped[int] = mapped_column(
-        Integer,
-        CheckConstraint("term_days > 0", name="term_days_positive"),
-        nullable=False,
-    )
-    interest_rate_daily: Mapped[Decimal] = mapped_column(Float, nullable=False)

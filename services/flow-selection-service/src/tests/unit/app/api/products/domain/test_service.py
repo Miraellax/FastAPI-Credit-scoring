@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 
 import pytest
-from requests import Session
+import json
 from requests.exceptions import RetryError
 
 from src.app.api.products.domain.schema import FlowType, Settings
@@ -13,17 +13,7 @@ from src.app.api.products.domain.service import (
 from src.app.api.products.storage.repository import (
     ProfileRepository,
     ProductRepository,
-    get_user_data_session,
 )
-
-
-def test_get_user_data_session():
-    settings = Settings(
-        base_url="127.0.0.1:80", timeout=1, retries_max_attempts=2, retries_delay=1
-    )
-    session = get_user_data_session(settings=settings)
-
-    assert isinstance(session, Session)
 
 
 @pytest.mark.asyncio
@@ -48,8 +38,13 @@ async def test_resolve_flow_check_profile_service_unavailable():
         pytest.param(FlowType.PIONEER, 3, id="pioneer"),
     ),
 )
-async def test_get_flow_products(
-    flow_type, expected, mock_repeater_product_db, mock_pioneer_product_db
+async def test_get_products_redis_successful(
+    get_mock_settings,
+    mock_pioneer_product_redis_response,
+    mock_repeater_product_db,
+    mock_pioneer_product_db,
+    flow_type,
+    expected,
 ):
     class MockRepository(ProductRepository):
         async def get_all_products(self, *args, **kwargs):
@@ -57,8 +52,53 @@ async def test_get_flow_products(
                 return mock_repeater_product_db
             return mock_pioneer_product_db
 
+    class MockRedisConnection:
+        async def get_cache(*args, **kwargs):
+            return mock_pioneer_product_redis_response
+
     get_flow_products = get_get_flow_products(product_repository=MockRepository())
 
-    result = await get_flow_products(flow_type, "")
+    result = await get_flow_products(
+        flow_type,
+        MockRedisConnection(),
+        "",
+    )
 
-    assert len(result) == expected
+    assert result is not None
+    assert len(result) == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "flow_type, expected",
+    (
+        pytest.param(FlowType.REPEATER, 3, id="repeater"),
+        pytest.param(FlowType.PIONEER, 3, id="pioneer"),
+    ),
+)
+async def test_get_products_db_successful(
+    mock_repeater_product_db, mock_pioneer_product_db, flow_type, expected
+):
+    class MockRepository(ProductRepository):
+        async def get_all_products(self, *args, **kwargs):
+            if flow_type == "repeater":
+                return mock_repeater_product_db
+            return mock_pioneer_product_db
+
+    class MockRedisConnection:
+        async def get_cache(*args, **kwargs):
+            return None
+
+        async def set_cache(*args, **kwargs):
+            return None
+
+    get_flow_products = get_get_flow_products(product_repository=MockRepository())
+
+    result = await get_flow_products(
+        flow_type,
+        MockRedisConnection(),
+        "",
+    )
+
+    assert result is not None
+    assert len(result) == 3

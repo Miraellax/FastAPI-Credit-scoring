@@ -3,6 +3,7 @@ from logging import INFO, FileHandler, StreamHandler, basicConfig
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
 from src.app.api.scoring.router import router as router_scoring
 from src.app.kafka_producer import KafkaProducer, get_kafka_config
@@ -33,6 +34,11 @@ async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(router_scoring)
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> JSONResponse:
+    return JSONResponse(content={"status": "ok"})
 
 
 if __name__ == "__main__":

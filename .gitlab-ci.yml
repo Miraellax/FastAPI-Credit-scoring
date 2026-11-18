@@ -1,70 +1,108 @@
 variables:
-  SERVICE_PATH_FLOW_SELECTION_SERVICE: "./services/flow-selection-service"
-  SERVICE_PATH_SCORING_SERVICE: "./services/scoring-service"
-  SERVICE_PATH_USER_DATA_SERVICE: "./services/user-data-service"
+  SERVICE_PATH_FLOW_SELECTION_SERVICE: "services/flow-selection-service"
+  SERVICE_PATH_SCORING_SERVICE: "services/scoring-service"
+  SERVICE_PATH_USER_DATA_SERVICE: "services/user-data-service"
+  IMAGE_NAME_FLOW_SELECTION_SERVICE: "$CI_REGISTRY_IMAGE/flow-selection-service"
+  IMAGE_NAME_SCORING_SERVICE: "$CI_REGISTRY_IMAGE/scoring-service"
+  IMAGE_NAME_USER_DATA_SERVICE: "$CI_REGISTRY_IMAGE/user-data-service"
 
 stages:
   - build
   - checks
   - tests
 
+docker-build:
+  tags:
+    - build
+  stage: build
+  rules:
+    - changes:
+        paths:
+          - "$SERVICE_PATH/**/*"
+  image:
+    name: moby/buildkit:v0.34.1-rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  before_script:
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
+  script:
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=./$SERVICE_PATH \
+        --local dockerfile=./$SERVICE_PATH \
+        --output type=image,name=$IMAGE_NAME:latest,push=true \
+        --export-cache type=registry,ref=$IMAGE_NAME:cache \
+        --import-cache type=registry,ref=$IMAGE_NAME:cache
+  parallel:
+    matrix:
+      - SERVICE_PATH: $SERVICE_PATH_FLOW_SELECTION_SERVICE
+        IMAGE_NAME: $IMAGE_NAME_FLOW_SELECTION_SERVICE
+
+      - SERVICE_PATH: $SERVICE_PATH_SCORING_SERVICE
+        IMAGE_NAME: $IMAGE_NAME_SCORING_SERVICE
+
+      - SERVICE_PATH: $SERVICE_PATH_USER_DATA_SERVICE
+        IMAGE_NAME: $IMAGE_NAME_USER_DATA_SERVICE
+
 ruff-check:
   tags:
     - shift-docker
     - docker
   stage: checks
-  image: python:3.13
+  image: $IMAGE_NAME
+  variables:
+    GIT_STRATEGY: none
   script:
-    - pip install ruff
-    - ruff check $SERVICE_PATH
+    - cd /app
+    - poetry run ruff check
   parallel:
     matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
 ruff-format:
   tags:
     - shift-docker
     - docker
   stage: checks
-  image: python:3.13
+  image: $IMAGE_NAME
   script:
-    - pip install ruff
-    - ruff format --check $SERVICE_PATH
+    - cd /app
+    - poetry run ruff format --check
   parallel:
     matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
 mypy-check:
   tags:
     - shift-docker
     - docker
   stage: checks
-  image: python:3.13
+  image: $IMAGE_NAME
   script:
-    - pip install poetry
-    - cd $SERVICE_PATH
-    - poetry install
-    - eval $(poetry env activate)
-    - mypy .
+    - cd /app
+    - poetry run mypy .
   parallel:
     matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"
 
 pytest-tests:
   tags:
     - shift-docker
     - docker
   stage: tests
-  image: python:3.13
+  image: $IMAGE_NAME
   services:
      - postgres:17
   variables:
@@ -74,14 +112,11 @@ pytest-tests:
     POSTGRES_HOST_AUTH_METHOD: trust
     POSTGRES_HOST: postgres
   script:
-    - pip install poetry
-    - cd $SERVICE_PATH
-    - poetry install
-    - eval $(poetry env activate)
-    - pytest
+    - cd /app
+    - poetry run pytest
   parallel:
     matrix:
-      - SERVICE_PATH:
-        - "$SERVICE_PATH_FLOW_SELECTION_SERVICE"
-        - "$SERVICE_PATH_SCORING_SERVICE"
-        - "$SERVICE_PATH_USER_DATA_SERVICE"
+      - IMAGE_NAME:
+        - "$IMAGE_NAME_FLOW_SELECTION_SERVICE:latest"
+        - "$IMAGE_NAME_SCORING_SERVICE:latest"
+        - "$IMAGE_NAME_USER_DATA_SERVICE:latest"

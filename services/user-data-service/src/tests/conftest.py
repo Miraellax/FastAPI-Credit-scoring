@@ -25,7 +25,6 @@ SYNC_TEST_DATABASE_URL = f"postgresql://test:test@{host}:5432/test"
 
 fixture_used = False
 
-
 @pytest_asyncio.fixture(scope="session")
 async def create_and_delete_database():
     global fixture_used

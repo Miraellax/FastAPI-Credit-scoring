@@ -14,43 +14,44 @@ from src.app.api.scoring.domain.schema import KafkaSettings
 @pytest.fixture(scope="function")
 def mock_repeater_profile_db():
     return [
-    # Есть незакрытый кредит - отказ 
-    Profile(
-        id=0,
-        phone="70000000000",
-        age=28,
-        monthly_income=45000,
-        employment_type="Full_time",
-        has_property=True,
-    ),
-    # Есть просроченный кредит - отказ 
-    Profile(
-        id=1,
-        phone="70000000001",
-        age=28,
-        monthly_income=45000,
-        employment_type="Full_time",
-        has_property=True,
-    ),
-    # Есть закрытый кредит - успех 
-    Profile(
-        id=2,
-        phone="70000000002",
-        age=28,
-        monthly_income=45000,
-        employment_type="Full_time",
-        has_property=True,
-    ),
-    # Возраст < 18
-    Profile(
-        id=3,
-        phone="70000000003",
-        age=10,
-        monthly_income=45000,
-        employment_type="Full_time",
-        has_property=True,
-    )
-]
+        # Есть незакрытый кредит - отказ
+        Profile(
+            id=0,
+            phone="70000000000",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Есть просроченный кредит - отказ
+        Profile(
+            id=1,
+            phone="70000000001",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Есть закрытый кредит - успех
+        Profile(
+            id=2,
+            phone="70000000002",
+            age=28,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+        # Возраст < 18
+        Profile(
+            id=3,
+            phone="70000000003",
+            age=10,
+            monthly_income=45000,
+            employment_type="Full_time",
+            has_property=True,
+        ),
+    ]
+
 
 @pytest.fixture(scope="function")
 def mock_history_db():

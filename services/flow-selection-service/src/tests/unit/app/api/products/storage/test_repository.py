@@ -1,5 +1,6 @@
+from pydantic import ValidationError
 import pytest
-from fastapi import Response
+from httpx2 import Response
 from requests.exceptions import RetryError
 
 from src.app.api.products.storage.repository.data_service_repository import (
@@ -61,21 +62,40 @@ async def test_check_profile_by_number_server_unavailable(get_mock_settings):
         pytest.param(FlowType.PIONEER, 3, id="pioneer"),
     ),
 )
-async def test_get_all_products(get_mock_settings, flow_type, expected):
+async def test_get_all_products(
+    get_mock_settings,
+    flow_type,
+    expected,
+    mock_repeater_product_db_response,
+    mock_pioneer_product_db_response,
+):
+    class MockUserDataSession:
+        def get(self, *args, **kwargs):
+            if flow_type is FlowType.REPEATER:
+                content = mock_repeater_product_db_response
+            else:
+                content = mock_pioneer_product_db_response
+
+            return Response(status_code=200, content=content)
+
     mock_repository = DataServiceProductRepository(
-        settings=get_mock_settings, session=None
+        settings=get_mock_settings, session=MockUserDataSession()
     )
 
-    result = await mock_repository.get_all_products(flow_type.value)
+    result = await mock_repository.get_all_products(flow_type.value, "")
 
-    assert len(result) == 3
+    assert len(result) == expected
 
 
 @pytest.mark.asyncio
 async def test_get_all_products_unknown_type(get_mock_settings):
+    class MockUserDataSession:
+        def get(self, *args, **kwargs):
+            return None
+
     mock_repository = DataServiceProductRepository(
-        settings=get_mock_settings, session=None
+        settings=get_mock_settings, session=MockUserDataSession()
     )
 
-    with pytest.raises(TypeError):
-        await mock_repository.get_all_products("unknown")
+    with pytest.raises(ValueError):
+        await mock_repository.get_all_products("unknown", "")

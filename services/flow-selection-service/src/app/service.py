@@ -1,9 +1,12 @@
+from contextlib import asynccontextmanager
 from logging import ERROR, FileHandler, StreamHandler, basicConfig
 
 import uvicorn
 from fastapi import FastAPI
 
+from src.app.api.products.domain.service import get_redis_config
 from src.app.api.products.router import router as router_products
+from src.app.redis import RedisConnection
 
 basicConfig(
     level=ERROR,
@@ -14,7 +17,17 @@ basicConfig(
     ],
 )
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
+    _app.state.redis_connection = RedisConnection(config=get_redis_config())
+
+    yield
+
+    await _app.state.redis_connection.close()
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.include_router(router_products)
 

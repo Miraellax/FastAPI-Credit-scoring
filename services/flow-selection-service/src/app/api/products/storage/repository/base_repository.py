@@ -9,9 +9,14 @@ class ProductRepository:
     """
 
     @abstractmethod
-    async def get_all_products(self, flow_type: str) -> list[ProductSchema]:
+    async def get_all_products(
+        self, flow_type: str, endpoint_data: str
+    ) -> list[ProductSchema]:
         """
         Получение списка всех продуктов, доступных для типа флоу.
+
+        Args:
+            endpoint_data (str): Путь эндпоинта для логирования ошибок.
         """
 
 

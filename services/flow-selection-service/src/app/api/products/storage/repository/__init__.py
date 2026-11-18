@@ -72,5 +72,6 @@ async def get_product_repository() -> AsyncGenerator[ProductRepository, Any]:
     data_service_session = get_user_data_session(data_service_settings)
 
     yield DataServiceProductRepository(
-        session=data_service_session, settings=data_service_settings
+        session=data_service_session,
+        settings=data_service_settings,
     )

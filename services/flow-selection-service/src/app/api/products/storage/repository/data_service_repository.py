@@ -10,10 +10,6 @@ from src.app.api.products.storage.repository.base_repository import (
     ProductRepository,
     ProfileRepository,
 )
-from src.app.database import (
-    get_db_products_pioneer_connection,
-    get_db_products_repeater_connection,
-)
 
 logger = getLogger(__name__)
 
@@ -27,17 +23,41 @@ class DataServiceProductRepository(ProductRepository):
         self.settings = settings
         self.session = session
 
-    async def get_all_products(self, flow_type: str) -> list[ProductSchema]:
+    async def get_all_products(
+        self, flow_type: str, endpoint_data: str
+    ) -> list[ProductSchema]:
         """
         Получение списка всех продуктов, доступных для типа флоу.
+
+        Args:
+            endpoint_data (str): Путь эндпоинта для логирования ошибок.
         """
-        if flow_type == FlowType.PIONEER.value:
-            pioneer_db = get_db_products_pioneer_connection()
-            return [ProductSchema.model_validate(product) for product in pioneer_db]
-        if flow_type == FlowType.REPEATER.value:
-            repeater_db = get_db_products_repeater_connection()
-            return [ProductSchema.model_validate(product) for product in repeater_db]
-        raise TypeError(f'Тип сценария "{flow_type}" не поддерживается')
+        try:
+            FlowType(flow_type)
+        except ValueError as err:
+            logger.error(f"{endpoint_data} msg={err}")
+            raise err
+
+        address = self.settings.base_url + f"/api/products?flow_type={flow_type}"
+        try:
+            response = self.session.get(url=address, timeout=self.settings.timeout)
+            products = response.json()["products"]
+            return [ProductSchema.model_validate(product) for product in products]
+        except RetryError:
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+            msg = (
+                "Не удалось получить данные пользователя - произошла ошибка "
+                + "при подключении к серверу данных"
+            )
+
+            logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+            raise
+        except Exception as err:
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+            msg = f"Произошла ошибка при получении данных: {err}"
+
+            logger.error(f"{endpoint_data} " + f"status={status_code} msg={msg}")
+            raise
 
 
 class DataServiceProfileRepository(ProfileRepository):

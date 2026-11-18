@@ -17,6 +17,9 @@ dependencies = [
     "urllib3 (>=2.8.0,<3.0.0)",
     "pyyaml (>=6.0.3,<7.0.0)",
     "requests (>=2.34.2,<3.0.0)",
+    "redis[async] (>=8.1.0,<9.0.0)",
+    "aioredis (>=2.0.1,<3.0.0)",
+    "fakeredis (>=2.40.0,<3.0.0)",
     "pytest-asyncio (>=1.5.0,<2.0.0)"
 ]
 
@@ -111,7 +114,7 @@ implicit_reexport = true
 module = ["src.tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
-disable_error_code = ["import-not-found", "arg-type"]
+disable_error_code = ["import-not-found", "arg-type", "dict-item"]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

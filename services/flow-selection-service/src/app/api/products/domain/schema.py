@@ -22,6 +22,29 @@ class Settings(BaseSettings):
     retries_delay: int
 
 
+class RedisSettings(BaseSettings):
+    """
+    Настройки для подключения к Redis.
+
+    Attributes:
+        port (int): Порт сервиса.
+        host (str): Адрес сервиса.
+        password (str): Пароль Redis.
+        cache_ttl (int): Время жизни ключа кеша.
+        timeout (int): Время ожидания выполнения запроса к сервису.
+        retries_max_attempts (int): Максимальное количество попыток запроса.
+        retries_delay (int): Время ожидания между попытками запроса.
+    """
+
+    port: int
+    host: str
+    password: str
+    cache_ttl: int
+    timeout: int
+    retries_max_attempts: int
+    retries_delay: int
+
+
 class EmploymentType(Enum):
     """
     Типы занятости для профиля клиента.

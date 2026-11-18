@@ -49,6 +49,8 @@ services:
     image: postgres:17-alpine
     ports:
       - "5432:5432"
+    volumes:
+      - postgres-db:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -61,6 +63,101 @@ services:
       start_period: 10s
     networks:
       - homework
+
+  postgres-migrations:
+    build: ./services/user-data-service
+    command: poetry run alembic upgrade head
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DATABASE_URL: postgresql+asyncpg://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - homework
+
+  flow-selection-service:
+    build:
+      context: ./services/flow-selection-service
+      dockerfile: Dockerfile
+    ports:
+      - 8000:8000
+    depends_on:
+      kafka:
+        condition: service_healthy
+      user-data-service:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:8000/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
+    networks:
+      - homework
+
+  scoring-service:
+    build:
+      context: ./services/scoring-service
+      dockerfile: Dockerfile
+    ports:
+      - 8001:8001
+    depends_on:
+      kafka:
+        condition: service_healthy
+      user-data-service:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:8001/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
+    networks:
+      - homework
+
+  user-data-service:
+    build:
+      context: ./services/user-data-service
+      dockerfile: Dockerfile
+    ports:
+      - 8002:8002
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: curl --fail http://localhost:8002/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+    networks:
+      - homework
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+    networks:
+      - homework
+
+volumes:
+  postgres-db:
 
 networks:
   homework:

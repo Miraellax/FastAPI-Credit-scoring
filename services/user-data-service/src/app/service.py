@@ -5,6 +5,7 @@ from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
 from src.app.api.products.router import router as router_products
 from src.app.api.user_data.router import router as router_user_data
@@ -57,6 +58,11 @@ app = FastAPI(lifespan=lifespan)
 
 app.include_router(router_products)
 app.include_router(router_user_data)
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> JSONResponse:
+    return JSONResponse(content={"status": "ok"})
 
 
 if __name__ == "__main__":

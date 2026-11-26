@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: user-data-service-migration-belova
+  labels:
+    student: belova
+    app: user-data-service
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials-belova
+      containers:
+      - name: alembic-migrations
+        image: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/belova-av/homework/user-data-service
+        command: ["poetry", "run", "alembic", "upgrade", "head"]
+        env: 
+          - name: DB_USER
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials-belova
+                key: username
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials-belova
+                key: password
+          - name: DB_HOST
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials-belova
+                key: host
+          - name: DB_PORT
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials-belova
+                key: port
+          - name: DB_NAME
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials-belova
+                key: database
+      restartPolicy: Never

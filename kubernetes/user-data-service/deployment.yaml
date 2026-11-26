@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-data-service-belova
+  labels:
+    student: belova
+    app: user-data-service
+spec:
+  selector: 
+    matchLabels:
+      student: belova
+      app: user-data-service
+  template:
+    metadata:
+      name: user-data-service-belova
+      labels:
+        student: belova
+        app: user-data-service
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials-belova
+      containers:
+        - image: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/belova-av/homework/user-data-service
+          name: user-data-service-container-belova
+          env: 
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-belova
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-belova
+                  key: password
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-belova
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-belova
+                  key: port
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-belova
+                  key: database
+          volumeMounts:
+            - name: config-volume
+              mountPath: app/config.yaml
+              subPath: config.yaml
+          ports:
+            - containerPort: 8002
+          resources:
+            limits:
+              memory: "200Mi"
+              cpu: 200m
+            requests:
+              memory: "100Mi"
+              cpu: 100m
+      volumes:
+        - name: config-volume
+          configMap:
+            name: app-config-user-data-service-belova

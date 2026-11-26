@@ -34,6 +34,7 @@ class RedisSettings(BaseSettings):
         timeout (int): Время ожидания выполнения запроса к сервису.
         retries_max_attempts (int): Максимальное количество попыток запроса.
         retries_delay (int): Время ожидания между попытками запроса.
+        key_prefix (str): Префикс для ключа кеша.
     """
 
     port: int
@@ -43,6 +44,7 @@ class RedisSettings(BaseSettings):
     timeout: int
     retries_max_attempts: int
     retries_delay: int
+    key_prefix: str
 
 
 class EmploymentType(Enum):

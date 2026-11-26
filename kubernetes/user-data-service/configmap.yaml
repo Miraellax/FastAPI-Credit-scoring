@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-user-data-service-belova
+  labels:
+    student: belova
+    app: user-data-service
+data:
+  config.yaml: |
+    data_service:
+      base_url: "http://user-data-service-belova:8002"
+      timeout: 5
+      retries:
+        max_attempts: 2
+        delay: 1
+    kafka:
+      bootstrap_server: "infra-kafka.infra.svc.cluster.local:9092"
+      consumer_group: "belova_user_data_service"
+      topic: "belova_scoring_results"

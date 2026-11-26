@@ -13,3 +13,4 @@ redis:
   retries:
     max_attempts: 1
     delay: 1
+  key_prefix: ""

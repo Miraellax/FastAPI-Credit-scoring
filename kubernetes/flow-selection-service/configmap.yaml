@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-flow-selection-service-belova
+  labels:
+    student: belova
+    app: flow-selection-service
+data:
+  config.yaml: |
+    data_service:
+      base_url: "http://user-data-service-belova:8002"
+      timeout: 5
+      retries:
+        max_attempts: 2
+        delay: 1
+    redis:
+      host: "redis-master.infra.svc.cluster.local"
+      port: 6379
+      password: "shift_password"
+      cache_ttl: 60
+      timeout: 1
+      retries:
+        max_attempts: 1
+        delay: 1
+      key_prefix: "belova:"

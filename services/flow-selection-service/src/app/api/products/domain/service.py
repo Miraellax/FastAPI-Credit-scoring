@@ -34,6 +34,7 @@ def get_redis_config() -> RedisSettings:
             timeout=config["redis"]["timeout"],
             retries_max_attempts=config["redis"]["retries"]["max_attempts"],
             retries_delay=config["redis"]["retries"]["max_attempts"],
+            key_prefix=config["redis"]["key_prefix"],
         )
 
 

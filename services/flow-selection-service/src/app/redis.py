@@ -29,6 +29,7 @@ class RedisConnection:
             retry=redis_retry,
         )
         self.cache_ttl = self.config.cache_ttl
+        self.key_prefix = self.config.key_prefix
 
     async def close(self) -> None:
         if self.redis:
@@ -45,7 +46,7 @@ class RedisConnection:
             logger.error(msg)
             return None
         try:
-            return await self.redis.get(key)
+            return await self.redis.get(f"{self.key_prefix}{key}")
         except Exception as err:
             msg = f"Не удалось создать подключение к Redis: {err}"
             logger.error(msg)
@@ -58,7 +59,7 @@ class RedisConnection:
             return
 
         try:
-            await self.redis.set(key, value)
+            await self.redis.set(f"{self.key_prefix}{key}", value)
         except Exception as err:
             msg = f"Не удалось создать подключение к Redis: {err}"
             logger.error(msg)

@@ -225,3 +225,54 @@ kubectl port-forward service/user-data-service-belova 8002:8002
   ```
   kubectl apply -f kubernetes/scoring-service/service.yaml
   ```
+
+## Helm
+### Values
+Для каждого из сервисов приложения созданы файлы values.yaml с дополнительными настройками сервиса:
+  - данные для ConfigMap (пути и параметры для data-service, kafka, redis)
+  - env переменные для подключения к БД (для user-data-service)
+
+Указаны значения существующих переменных:
+  - путь к GitLab Container Registry
+  - название секрета для imagePullSecrets
+  - podLabels - добавлен тег student
+  - порт сервиса приложения 8000/8001/8002
+  - volumes с именем ConfigMap c данными
+  - volumeMount с путем сохранения config.yaml файла
+
+### ConfigMap
+Для сервисов созданы шаблоны ConfigMap, использующие значения переменных из .Values для определения данных конфигурации сервиса, например:
+```
+data:
+  config.yaml: |
+    data_service:
+      base_url: "{{ .Values.dataService.host }}:{{ .Values.dataService.port }}"
+```
+
+### Service и Deployment
+Шаблоны отредактированы согласно существующим k8s манифестам сервисов.
+
+### Запуск приложения
+Команды описаны относительно `belova@workstation`, в корне которого находится папка `helm-charts` с подпапками шаблонов.
+
+При этом существуют секреты: `db-credentials-belova`, `redis-credentials-belova`, `registry-credentials-belova`.
+
+Для запуска приложения необходимо выполнить следующие команды:
+```
+helm install flow-selection-service-belova ./helm-charts/flow-selection-service
+```
+```
+helm install scoring-service-belova ./helm-charts/scoring-service
+```
+```
+helm install user-data-service-belova ./helm-charts/user-data-service
+```
+
+### Обновление и откат версий
+Проверена возможность обновления сервисов с помощью Helm:
+```
+belova@workstation:~/helm-charts$ helm history flow-selection-service-belova
+REVISION        UPDATED                         STATUS          CHART                           APP VERSION     DESCRIPTION     
+1               Thu Nov  5 17:07:50 2026        superseded      flow-selection-service-0.1.0    1.0.0           Install complete
+2               Thu Nov  5 18:31:29 2026        deployed        flow-selection-service-0.1.0    1.0.0           Upgrade complete
+```

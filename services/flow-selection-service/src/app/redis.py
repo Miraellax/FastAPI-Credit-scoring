@@ -4,7 +4,7 @@ from redis.asyncio import Redis
 from redis.asyncio.retry import Retry
 from redis.backoff import ExponentialBackoff
 
-from .api.products.schema import RedisSettings
+from src.app.api.products.domain.schema import RedisSettings
 
 logger = logging.getLogger(__name__)
 

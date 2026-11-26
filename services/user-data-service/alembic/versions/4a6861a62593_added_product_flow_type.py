@@ -12,11 +12,11 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from alembic import op
-from src.app.api.products.models import FlowType, Product
+from src.app.api.products.storage.models import FlowType, Product
 
 # revision identifiers, used by Alembic.
 revision: str = "4a6861a62593"
-down_revision: str | Sequence[str] | None = "b38bae1b1d55"
+down_revision: str | Sequence[str] | None = "bbe7da570bf3"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -48,6 +48,9 @@ def upgrade() -> None:
             ["flow_type.id"],
         ),
     )
+
+    op.create_check_constraint("max_amount_positive", "product", "max_amount > 0")
+    op.create_check_constraint("term_days_positive", "product", "term_days > 0")
     # ### end Alembic commands ###
     # Добавление словарных данных
     flow_types = [

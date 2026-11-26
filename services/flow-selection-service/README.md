@@ -54,26 +54,209 @@ redis:
 Ошибки при запросе к сервису данных логируются в `log.log`.
 
 Пример запроса "Pioneer" клиента, возвращается список продуктов:
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "70000000009"
+  }
+}'
+```
+Code:	`200`
 
-![alt text](docs/pioneer_client_response.png)
+Response body:
+```
+{
+  "flow_type": "Pioneer",
+  "available_products": [
+    {
+      "name": "MicroLoan",
+      "max_amount": 3000000,
+      "term_days": 30,
+      "interest_rate_daily": "2.0",
+      "id": 0
+    },
+    {
+      "name": "QuickMoney",
+      "max_amount": 1500000,
+      "term_days": 15,
+      "interest_rate_daily": "2.5",
+      "id": 1
+    },
+    {
+      "name": "ConsumerLoan",
+      "max_amount": 50000000,
+      "term_days": 90,
+      "interest_rate_daily": "1.5",
+      "id": 2
+    }
+  ]
+}
+```
 
-Пример запроса "Repeater" клиента (этот же клиент при повторном запросе), возвращается другой список:
+___
+Пример запроса "Repeater" клиента:
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "70000000000"
+  }
+}'
+```
 
-![alt text](docs/repeater_client_response.png)
+Code:	`200`
 
+Response body:
+```
+{
+  "flow_type": "Repeater",
+  "available_products": [
+    {
+      "name": "LoyaltyLoan",
+      "max_amount": 50000,
+      "term_days": 60,
+      "interest_rate_daily": "1.8",
+      "id": 0
+    },
+    {
+      "name": "AdvantagePlus",
+      "max_amount": 120000,
+      "term_days": 90,
+      "interest_rate_daily": "1.6",
+      "id": 1
+    },
+    {
+      "name": "PrimeCredit",
+      "max_amount": 150000,
+      "term_days": 120,
+      "interest_rate_daily": "1.4",
+      "id": 2
+    }
+  ]
+}
+```
+
+___
 Предусмотрены проверки формата номера телефона клиента с помощью Pydantic модели:
 
 1. Номер состоит из цифр
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "aboba"
+  }
+}'
+```
 
-![alt text](docs/phone_check_digits.png)
+Code: `422`
 
+Response body:
+```
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": [
+        "body",
+        "client",
+        "phone"
+      ],
+      "msg": "Value error, Номер должен состоять только из цифр",
+      "input": {
+        "phone_number": "aboba"
+      },
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
+
+___
 2. Номер начинается на "7"
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "80123456789"
+  }
+}'
+```
 
-![alt text](docs/phone_check_7.png)
+Code: `422`
 
+Response body:
+```
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": [
+        "body",
+        "client",
+        "phone"
+      ],
+      "msg": "Value error, Номер должен начинаться на \"7\"",
+      "input": {
+        "phone_number": "80123456789"
+      },
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
+
+___
 3. Длина номера - 11 цифр
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "7123"
+  }
+}'
+```
 
-![alt text](docs/phone_check_length.png)
+Code: `422`
+
+Response body:
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/products/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "client": {
+    "age": 20,
+    "monthly_income": 1000,
+    "employment_type": "Full_time",
+    "has_property": true,
+    "phone": {
+      "phone_number": "7123"
+    }
+  }
+}'
+```
 
 ## Тестирование
 Созданы юнит-тесты, включающие в себя проверку корректности:

@@ -9,10 +9,8 @@ Create Date: 2026-10-19 11:50:09.180012+00:00
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Session
 
 from alembic import op
-from src.app.api.user_data.models import EmploymentType
 
 # revision identifiers, used by Alembic.
 revision: str = "b38bae1b1d55"
@@ -24,26 +22,13 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
-        "employment_type",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("employment_type", sa.String(), nullable=False),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("employment_type"),
-        sa.UniqueConstraint("id"),
-    )
-
-    op.create_table(
         "client",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("phone", sa.BigInteger(), nullable=False),
         sa.Column("age", sa.Integer(), nullable=False),
         sa.Column("monthly_income", sa.Integer(), nullable=False),
-        sa.Column("employment_type_id", sa.Integer(), nullable=False),
+        sa.Column("employment_type", sa.String(), nullable=False),
         sa.Column("has_property", sa.Boolean(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["employment_type_id"],
-            ["employment_type.id"],
-        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("id"),
         sa.UniqueConstraint("phone"),
@@ -67,7 +52,7 @@ def upgrade() -> None:
         sa.Column("amount", sa.Integer(), nullable=False),
         sa.Column("issue_date", sa.DateTime(), nullable=False),
         sa.Column("term_days", sa.Integer(), nullable=False),
-        sa.Column("status", sa.Boolean(), nullable=False),
+        sa.Column("status", sa.String(), nullable=False),
         sa.Column("close_date", sa.DateTime(), nullable=True),
         sa.ForeignKeyConstraint(
             ["owner_id"],
@@ -79,22 +64,10 @@ def upgrade() -> None:
     op.create_check_constraint("amount_positive", "history", "amount > 0")
 
     # ### end Alembic commands ###
-    # Добавление словарных данных
-    employment_types = [
-        EmploymentType(employment_type="Unemployed"),
-        EmploymentType(employment_type="Freelance"),
-        EmploymentType(employment_type="Full_time"),
-    ]
-
-    session = Session(bind=op.get_bind())
-    for et in employment_types:
-        session.add(et)
-        session.commit()
 
 
 def downgrade() -> None:
     """Downgrade schema."""
     op.drop_table("history")
     op.drop_table("client")
-    op.drop_table("employment_type")
     # ### end Alembic commands ###

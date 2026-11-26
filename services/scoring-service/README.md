@@ -63,13 +63,14 @@ kafka:
 
 Ошибки при запросе к сервису данных логируются в `log.log`.
 
+___
 Пример успешного запроса скоринга "Pioneer" клиента, возвращается статус сделки "Accepted" и лучший из доступных продуктов:
-
-![alt text](docs/successful_scoring_response_pioneer.png)
-
-Пример тела запроса для Swagger:
 ```
-{
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/scoring/pioneer' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "user_data": {
     "phone": {
       "phone_number": "70000000001"
@@ -102,38 +103,176 @@ kafka:
       "id": 2
     }
   ]
+}'
+```
+
+Code:	`200`
+
+Response body:
+```
+{
+  "decision": "Accepted",
+  "product": {
+    "name": "ConsumerLoan",
+    "max_amount": 50000000,
+    "term_days": 90,
+    "interest_rate_daily": "1.5",
+    "id": 2
+  }
 }
 ```
 
+___
 Пример неудачного запроса скоринга, возвращается статус "Rejected" без продукта:
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/scoring/pioneer' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "user_data": {
+    "phone": {
+      "phone_number": "70000000032"
+    },
+    "age": 1,
+    "monthly_income": 1,
+    "employment_type": "Unemployed",
+    "has_property": true
+  },
+  "products": [
+    {
+      "name": "ConsumerLoan",
+      "max_amount": 50000000,
+      "term_days": 90,
+      "interest_rate_daily": 1.5,
+      "id": 2
+    }
+  ]
+}'
+```
+Code: `200`
 
-![alt text](docs/rejected_scoring_response_pioneer.png)
+Response body:
+```
+{
+  "decision": "Rejected",
+  "product": null
+}
+```
 
+___
 Предусмотрены проверки формата номера телефона клиента с помощью Pydantic модели (аналогично сервису flow-selection-service):
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/scoring/pioneer' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "user_data": {
+    "phone": {
+      "phone_number": "aboba"
+    },
+    "age": 1,
+    "monthly_income": 1,
+    "employment_type": "Unemployed",
+    "has_property": true
+  },
+  "products": []
+}'
+```
+Code: `422`
 
-![alt text](docs/phone_number_validation.png)
+Response body:
+```
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": [
+        "body",
+        "user_data",
+        "phone"
+      ],
+      "msg": "Value error, Номер должен состоять только из цифр",
+      "input": {
+        "phone_number": "aboba"
+      },
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
 
-Предусмотрена проверка возраста клиента (неотрицательный):
+___
+Предусмотрена проверка возраста и дохода клиента (положительные):
+```
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/scoring/pioneer' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "user_data": {
+    "phone": {
+      "phone_number": "70000000032"
+    },
+    "age": 1,
+    "monthly_income": 0,
+    "employment_type": "Unemployed",
+    "has_property": true
+  },
+  "products": []
+}'
+```
 
-![alt text](docs/age_validation.png)
+Code: `422`
+
+Response body:
+```
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": [
+        "body",
+        "user_data"
+      ],
+      "msg": "Value error, Ежемесячный доход должен быть положительным числом",
+      "input": {
+        "phone": {
+          "phone_number": "70000000032"
+        },
+        "age": 1,
+        "monthly_income": 0,
+        "employment_type": "Unemployed",
+        "has_property": true
+      },
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
 
 ### Repeater
 В сервисе разработан эндпоинт для выполнения скоринга "Repeater" клиента и выбора для него продукта из переданных - `POST api/scoring/repeater`, принимающий номер телефона клиента и список продуктов в теле запроса.
 
 Данные клиента запрашиваются из сервиса `user-data-service`. 
-Аналогично "Pioneer" клиентам, "Repeater" клиенты оцениваются с помощью набора правил (ScoringRule), продукт выбирается из доступных по указанным критериям. Набор правил отличается - нет правил мгновенного отказа кроме возраста. При успешной выдаче кредита - данные кредита (включая id владельца) сохраняются в "базу данных" через сервис `user-data-service`. Эта база в дальнейшем используется для оценки кредитной истории клиента - новый кредит выдается только если у клиента нет просроченных или открытых в данное время кредитов.
+Аналогично "Pioneer" клиентам, "Repeater" клиенты оцениваются с помощью набора правил (ScoringRule), продукт выбирается из доступных по указанным критериям. Набор правил отличается - нет правил мгновенного отказа кроме возраста. При успешной выдаче кредита - данные кредита (включая id владельца) сохраняются в "базу данных" через сервис `user-data-service`. Эта база в дальнейшем используется для оценки кредитной истории клиента - новый кредит выдается только если у клиента нет просроченных или открытых более 180 дней кредитов.
 
 Если клиента с указанным номером нет в базе данных - выдается ошибка 404. При ошибке валидации номера телефона или возраста клиента, аналогично "Pioneer" клиенту - выдается ошибка 422.
 
 Пример успешного запроса скоринга "Repeater" клиента, возвращается статус сделки "Accepted" и лучший из доступных продуктов:
-
-![alt text](docs/successful_scoring_response_repeater.png)
-
-Пример тела запроса для Swagger:
 ```
-{
+curl -X 'POST' \
+  'http://127.0.0.1:8000/api/scoring/repeater' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone_number": {
-    "phone_number": "70000000006"
+    "phone_number": "70000000000"
   },
   "products": [
     {
@@ -158,12 +297,37 @@ kafka:
       "id": 2
     }
   ]
+}'
+```
+
+Code: `200`
+
+Response code:
+```
+{
+  "decision": "Accepted",
+  "product": {
+    "name": "PrimeCredit",
+    "max_amount": 150000,
+    "term_days": 120,
+    "interest_rate_daily": "1.4",
+    "id": 2
+  }
 }
 ```
 
-Пример неудачного запроса скоринга, возвращается статус "Rejected" без продукта (тот же клиент, после выдачи кредита имеет незакрытый кредит):
+___
+Пример неудачного выполнения того же запроса скоринга, возвращается статус "Rejected" без продукта (тот же клиент, после выдачи прошлого кредита имеет незакрытый кредит):
 
-![alt text](docs/rejected_scoring_response_repeater.png)
+Code: `200`
+
+Response body:
+```
+{
+  "decision": "Rejected",
+  "product": null
+}
+```
 
 ## Тестирование
 Созданы юнит-тесты, включающие в себя проверку корректности:

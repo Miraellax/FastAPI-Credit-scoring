@@ -6,24 +6,14 @@ CREATE TABLE alembic_version (
 );
 
 -- Running upgrade  -> b38bae1b1d55
-
-CREATE TABLE employment_type (
-    id SERIAL NOT NULL, 
-    employment_type VARCHAR NOT NULL, 
-    PRIMARY KEY (id), 
-    UNIQUE (employment_type), 
-    UNIQUE (id)
-);
-
 CREATE TABLE client (
     id SERIAL NOT NULL, 
     phone BIGINT NOT NULL, 
     age INTEGER NOT NULL, 
     monthly_income INTEGER NOT NULL, 
-    employment_type_id INTEGER NOT NULL, 
+    employment_type VARCHAR NOT NULL, 
     has_property BOOLEAN NOT NULL, 
     PRIMARY KEY (id), 
-    FOREIGN KEY(employment_type_id) REFERENCES employment_type (id), 
     UNIQUE (id), 
     UNIQUE (phone)
 );
@@ -43,7 +33,7 @@ CREATE TABLE history (
     amount INTEGER NOT NULL, 
     issue_date TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
     term_days INTEGER NOT NULL, 
-    status BOOLEAN NOT NULL, 
+    status VARCHAR NOT NULL, 
     close_date TIMESTAMP WITHOUT TIME ZONE, 
     PRIMARY KEY (loan_id), 
     FOREIGN KEY(owner_id) REFERENCES client (id), 
@@ -51,11 +41,6 @@ CREATE TABLE history (
 );
 
 ALTER TABLE history ADD CONSTRAINT amount_positive CHECK (amount > 0);
-
-INSERT INTO employment_type (id, employment_type) VALUES
-    (1, 'Unemployed'),
-    (2, 'Freelance'),
-    (3, 'Full_time');
 
 INSERT INTO alembic_version (version_num) VALUES ('b38bae1b1d55') RETURNING alembic_version.version_num;
 

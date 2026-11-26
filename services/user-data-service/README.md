@@ -14,7 +14,7 @@
 
 ```
 DB_USER=shift_user
-DB_PASSWORD=shift_password
+DB_PASS=shift_password
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=data_service
@@ -62,30 +62,61 @@ kafka:
 
 ![alt text](docs/kafka_consumed_message_example.PNG)
 
-### GET /products?flow_type=Repeater/Pioneer
-Эндпоинт возвращает список продуктов для выбранного флоу (`Repeater`/`Pioneer`), передаваемого как query параметр.
-
-При передаче несуществующего параметра будет выдана ошибка 422 со списком допустимых параметров.
-
-Пример успешного запроса продуктов для Pioneer клиента:
-
-![alt text](docs/get_products_pioneer.JPG)
-
-Пример успешного запроса продуктов для Repeater клиента:
-
-![alt text](docs/get_products_repeater.JPG)
-
-
 ### GET /user-data?phone=79123456789
-Эндпоинт возвращает полные данные пользователя: профиль и список истории займов по номеру телефона, передаваемом в query параметре запроса. Списки продуктов хранятся в PostgreSQL.
+Эндпоинт возвращает полные данные пользователя: профиль и список истории займов по номеру телефона, передаваемом в query параметре запроса.
 
 Пример успешного запроса клиента (существует в БД):
+```
+curl -X 'GET' \
+  'http://127.0.0.1:8000/api/user-data/?phone=70000000000' \
+  -H 'accept: */*'
+```
 
-![alt text](docs/get_successful.PNG)
+Code:	`200`
 
+Response body:
+```
+{
+  "client": {
+    "age": 28,
+    "monthly_income": 45000,
+    "employment_type": "Full_time",
+    "has_property": true,
+    "phone": {
+      "phone_number": "70000000000"
+    },
+    "id": 1
+  },
+  "history": [
+    {
+      "loan_id": "loan_70000000000_20260930000000",
+      "status": "closed",
+      "close_date": "2026-10-01",
+      "owner_id": 1,
+      "product_name": "PrimeCredit",
+      "amount": 150000,
+      "issue_date": "2026-09-30",
+      "term_days": 120
+    }
+  ]
+}
+```
+
+___
 Пример неудачного запроса клиента (не существует):
+```
+curl -X 'GET' \
+  'http://127.0.0.1:8000/api/user-data/?phone=71000000000' \
+  -H 'accept: */*'
+```
+Code: `404`
 
-![alt text](docs/get_failed.PNG)
+Response body:
+```
+{
+  "detail": "Клиент с указанным номером телефона не найден"
+}
+```
 
 ### PUT /user-data
 Эндпоинт принимает JSON тело формата:
@@ -102,7 +133,7 @@ kafka:
   },
   "loan_entry": {
     "loan_id": "string",
-    "status": true,
+    "status": "string",
     "close_date": "2026-10-12",
     "owner_id": 0,
     "product_name": "string",
@@ -113,11 +144,25 @@ kafka:
 }
 ```
 
-Поля `profile` и `loan_entry` опциональны и могут не передаваться в запросе, например:
+Поля `profile` и `loan_entry` опциональны и могут не передаваться в запросе одновременно (хотя бы одно должно присутствовать), например:
 ```
 {
   "phone": {
-    "phone_number": "string"
+    "phone_number": "..."
+  },
+  "profile": {
+    ...
+  }
+}
+```
+или
+```
+{
+  "phone": {
+    "phone_number": "..."
+  },
+  "loan_entry": {
+    ...
   }
 }
 ```
@@ -134,8 +179,12 @@ kafka:
 Передаваемая кредитная история (`loan_entry`) также сохраняется/обновляется для создаваемого/обновляемого профиля.
 
 1) Пример создания пользователя (номера телефона нет в БД):
-```json
-{
+```
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
@@ -145,50 +194,85 @@ kafka:
     "employment_type": "Full_time",
     "has_property": true
   }
+}'
+```
+
+Code: `201` — если создан новый пользователь
+
+Response body:
+
+```
+{
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "Full_time",
+    "has_property": true,
+    "phone": {
+      "phone_number": "79000000000"
+    },
+    "id": 5
+  },
+  "history": null
 }
 ```
 
-Ответ: `201` — если создан новый пользователь
-
-![alt text](docs/post_profile_201.PNG)
-
-![alt text](docs/post_profile_201_get.PNG)
-
+___
 2) Пример обновления пользователя (тот же номер телефона):
-```json
-{
+```
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
   "profile": {
     "age": 35,
-    "monthly_income": 65000,
-    "employment_type": "Full_time",
-    "has_property": false
+    "monthly_income": 67000,
+    "employment_type": "Unemployed",
+    "has_property": true
   }
+}'
+```
+Code: `200` — если обновлен существующий профиль
+
+Response body:
+```
+{
+  "profile": {
+    "age": 35,
+    "monthly_income": 67000,
+    "employment_type": "Unemployed",
+    "has_property": true,
+    "phone": {
+      "phone_number": "79000000000"
+    },
+    "id": 5
+  },
+  "history": null
 }
 ```
-Ответ: `200` — если обновлен существующий профиль
 
-![alt text](docs/post_profile_200.PNG)
-
-![alt text](docs/post_profile_200_get.PNG)
-
-![alt text](docs/db_client_post_result.PNG)
-
+___
 **Сценарий 2: Добавление новой записи в историю**
 
 Если в запросе присутствует поле `loan_entry` с **новым** `loan_id` (которого еще нет в истории), запись добавляется в список истории.
 
 Пример создания новой записи кредитной истории:
 ```
-{
+ curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
   "loan_entry": {
     "loan_id": "loan_79000000000_20261012000000",
-    "status": true,
+    "status": "open",
     "close_date": null,
     "owner_id": -1,
     "product_name": "PrimeCredit",
@@ -196,36 +280,78 @@ kafka:
     "issue_date": "2026-10-12",
     "term_days": 120
   }
+}'
+```
+
+Code: `201`
+
+Response body:
+```
+{
+  "profile": null,
+  "history": {
+    "loan_id": "loan_79000000000_20261012000000",
+    "status": "open",
+    "close_date": null,
+    "owner_id": 5,
+    "product_name": "PrimeCredit",
+    "amount": 6700,
+    "issue_date": "2026-10-12",
+    "term_days": 120
+  }
 }
 ```
- 
-Ответ: `201`
 
-![alt text](docs/post_history_201.PNG)
-
-![alt text](docs/post_history_201_get.PNG)
-
-![alt text](docs/db_history_post_result.PNG)
-
+___
 Пример неудачного создания истории (пользователь с данным номером не существует в БД):
+```
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "phone": {
+    "phone_number": "78000000000"
+  },
+"loan_entry": {
+    "loan_id": "loan_78000000000_20261012000000",
+    "status": "open",
+    "close_date": null,
+    "owner_id": -1,
+    "product_name": "PrimeCredit",
+    "amount": 6700,
+    "issue_date": "2026-10-12",
+    "term_days": 120
+  }
+}'
+```
+Code: `404`
 
-Ответ: `404`
+Response body:
+```
+{
+  "detail": "'Указанный пользователь не существует - невозможно добавить запись кредитной истории'"
+}
+```
 
-![alt text](docs/post_history_404.PNG)
-
+___
 **Сценарий 3: Обновление статуса существующего займа**
 
 Если в запросе присутствует поле `loan_entry` с **существующим** `loan_id`, найденная запись обновляется (изменение статуса с `"open"` на `"closed"` и установка `close_date`)
 
 Пример успешного обновления кредитной истории:
 ```
-{
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
   "loan_entry": {
     "loan_id": "loan_79000000000_20261012000000",
-    "status": false,
+    "status": "closed",
     "close_date": "2027-10-12",
     "owner_id": -1,
     "product_name": "PrimeCredit",
@@ -233,23 +359,40 @@ kafka:
     "issue_date": "2027-10-12",
     "term_days": 120
   }
+}'
+```
+
+Code: `200`
+
+Response body:
+```
+{
+  "profile": null,
+  "history": {
+    "loan_id": "loan_79000000000_20261012000000",
+    "status": "closed",
+    "close_date": "2027-10-12",
+    "owner_id": 5,
+    "product_name": "PrimeCredit",
+    "amount": 6700,
+    "issue_date": "2026-10-12",
+    "term_days": 120
+  }
 }
 ```
 
-Ответ: `200`
-
-![alt text](docs/post_history_200.PNG)
-
-![alt text](docs/post_history_200_get.PNG)
-
-
+___
 **Сценарий 4: Комбинированное обновление**
 
 Можно одновременно обновить профиль и добавить/обновить запись истории.
 
 Пример успешного обновления профиля и закрытия записи кредитной истории:
 ```
-{
+curl -X 'PUT' \
+  'http://127.0.0.1:8000/api/user-data/' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
   "phone": {
     "phone_number": "79000000000"
   },
@@ -261,9 +404,37 @@ kafka:
   },
   "loan_entry": {
     "loan_id": "loan_79000000000_20281113000000",
-    "status": true,
+    "status": "open",
     "close_date": null,
     "owner_id": -1,
+    "product_name": "PrimeCredit",
+    "amount": 100000,
+    "issue_date": "2028-11-13",
+    "term_days": 120
+  }
+}'
+```
+
+Code: `200` или `201` (в зависимости от того, был ли пользователь или кредитная история созданы)
+
+Response body:
+```
+{
+  "profile": {
+    "age": 70,
+    "monthly_income": 10,
+    "employment_type": "Unemployed",
+    "has_property": false,
+    "phone": {
+      "phone_number": "79000000000"
+    },
+    "id": 5
+  },
+  "history": {
+    "loan_id": "loan_79000000000_20281113000000",
+    "status": "open",
+    "close_date": null,
+    "owner_id": 5,
     "product_name": "PrimeCredit",
     "amount": 100000,
     "issue_date": "2028-11-13",
@@ -272,18 +443,13 @@ kafka:
 }
 ```
 
-Ответ: `200` или `201` (в зависимости от того, был ли пользователь или кредитная история созданы)
-
-![alt text](docs/post_profile_history_201.PNG)
-
-![alt text](docs/post_profile_history_201_get.PNG)
-
 
 ## Тестирование
 Созданы юнит-тесты, включающие в себя проверку корректности:
 - валидации Pydantic схем номера телефона PhoneNumber, возраста клиента UserData, статуса и дат открытия/закрытия кредитной истории
-- работы DAO функций для работы с PostgreSQL
+- работы DAO функций для работы с БД в памяти
 - работы функций создания/обновления профилей и записей кредитной истории
+- работы консъюмера Kafka
 
 Созданы интеграционные тесты для проверки сценариев создания/обновления данных и возможных кодов ошибки.
 

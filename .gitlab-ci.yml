@@ -50,6 +50,7 @@ docker-build:
 ruff-check:
   tags:
     - shift-docker
+    - docker
   stage: checks
   image: $IMAGE_NAME
   variables:
@@ -67,6 +68,7 @@ ruff-check:
 ruff-format:
   tags:
     - shift-docker
+    - docker
   stage: checks
   image: $IMAGE_NAME
   script:
@@ -82,6 +84,7 @@ ruff-format:
 mypy-check:
   tags:
     - shift-docker
+    - docker
   stage: checks
   image: $IMAGE_NAME
   script:
@@ -97,6 +100,7 @@ mypy-check:
 pytest-tests:
   tags:
     - shift-docker
+    - docker
   stage: tests
   image: $IMAGE_NAME
   services:

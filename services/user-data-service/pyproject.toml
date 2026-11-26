@@ -42,7 +42,7 @@ package-mode = false
 
 [tool.pytest]
 minversion = "9.1"
-pythonpath = ["src"]
+pythonpath = ["."]
 addopts = ["-ra", "-q"]
 
 [tool.ruff]
@@ -126,13 +126,14 @@ plugins = ["pydantic.mypy"]
 implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["app.*", ".api.*", ".database"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
 module = ["src.tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+disable_error_code = ["abstract", "arg-type"]
+
+[[tool.mypy.overrides]]
+module = ["aiokafka", "aiokafka.*"]
+ignore_missing_imports = true
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

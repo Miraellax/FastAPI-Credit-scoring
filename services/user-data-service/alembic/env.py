@@ -8,7 +8,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from src.app.api.user_data.models import base_metadata
+from src.app.api.user_data.storage.models import base_metadata
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

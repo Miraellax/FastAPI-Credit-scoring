@@ -1,33 +1,34 @@
-import logging
 from contextlib import asynccontextmanager
+from logging import ERROR, FileHandler, StreamHandler, basicConfig
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from .api.products.router import router as router_products
-from .api.products.service import get_redis_config
-from .monitoring.metrics import metrics_middleware
-from .monitoring.metrics import router as router_metrics
-from .monitoring.tracing import (
+from src.app.api.products.domain.service import get_redis_config
+from src.app.api.products.router import router as router_products
+from src.app.monitoring.metrics import metrics_middleware
+from src.app.monitoring.metrics import router as router_metrics
+from src.app.monitoring.tracing import (
     instrument_fastapi,
     instrument_httpx,
     instrument_redis,
     setup_telemetry,
 )
-from .redis import RedisConnection
+from src.app.redis import RedisConnection
 
 # Инициализация сборки трейсов
 setup_telemetry()
 instrument_httpx()
 instrument_redis()
 
-logging.basicConfig(
-    level=logging.INFO,
+basicConfig(
+    level=ERROR,
     format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
     handlers=[
-        logging.FileHandler("log.log", encoding="utf-8"),
-        logging.StreamHandler(),
+        FileHandler("log.log", encoding="utf-8"),
+        StreamHandler(),
     ],
 )
 
@@ -51,6 +52,11 @@ app.include_router(router_products)
 # Middleware и эндпоинт для сбора метрик
 app.add_middleware(BaseHTTPMiddleware, metrics_middleware)
 app.include_router(router_metrics)
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> JSONResponse:
+    return JSONResponse(content={"status": "ok"})
 
 
 if __name__ == "__main__":

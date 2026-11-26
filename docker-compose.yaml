@@ -49,6 +49,8 @@ services:
     image: postgres:17-alpine
     ports:
       - "5432:5432"
+    volumes:
+      - postgres-db:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -62,6 +64,22 @@ services:
     networks:
       - homework
 
+  postgres-migrations:
+    build: ./services/user-data-service
+    command: poetry run alembic upgrade head
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DATABASE_URL: postgresql+asyncpg://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - homework
+
   flow-selection-service:
     build:
       context: ./services/flow-selection-service
@@ -71,6 +89,14 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
+      user-data-service:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:8000/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
     networks:
       - homework
 
@@ -83,6 +109,14 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
+      user-data-service:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:8001/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
     networks:
       - homework
 
@@ -95,8 +129,14 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-      postgres:
-        condition: service_healthy
+      postgres-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: curl --fail http://localhost:8002/health || exit 1
+      interval: 2s
+      timeout: 5s
+      retries: 3
+      start_period: 3s
     environment:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -169,3 +209,4 @@ networks:
 volumes:
   prometheus-data:
   grafana-data:
+  postgres-db:

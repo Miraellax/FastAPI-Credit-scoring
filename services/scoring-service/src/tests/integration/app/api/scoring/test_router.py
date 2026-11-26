@@ -2,12 +2,11 @@ import pytest
 import json
 from fastapi import status, Response, HTTPException
 
-from app.api.scoring.service import ScoringDecisionType
-from app.service import app
-from app.api.scoring.service import get_data_service_config, get_user_data_session
-from app.kafka_producer import KafkaProducer, get_kafka_config
-from app.api.scoring.schema import KafkaSettings
-import app.kafka_producer as app_kafka_producer
+from src.app.api.scoring.domain.service import ScoringDecisionType
+from src.app.service import app
+from src.app.kafka_producer import KafkaProducer, get_kafka_config
+from src.app.api.scoring.domain.schema import KafkaSettings
+import src.app.kafka_producer as app_kafka_producer
 from unittest.mock import AsyncMock
 
 
@@ -95,9 +94,9 @@ from unittest.mock import AsyncMock
 #     # mock_kafka_producer = KafkaProducer(mock_kafka_settings)
 #     # await mock_kafka_producer.start()
 
-#     # await mock_kafka_producer.send(topic="scoring_results", 
+#     # await mock_kafka_producer.send(topic="scoring_results",
 #     #                                message=user_data)
-    
+
 #     response = test_client.post("/api/scoring/pioneer", json=body)
 
 #     assert response.status_code == status.HTTP_200_OK
@@ -400,7 +399,6 @@ from unittest.mock import AsyncMock
 #     )
 
 #     body = {"phone_number": {"phone_number": user_data["client"]["phone"]["phone_number"]}, "products": []}
-     
 #     response = test_client.post("/api/scoring/repeater", json=body)
 
 #     assert response.status_code == status.HTTP_200_OK
@@ -434,7 +432,6 @@ from unittest.mock import AsyncMock
 #     )
 
 #     body = {"phone_number": {"phone_number": phone_number}, "products": []}
-     
 #     response = test_client.post("/api/scoring/repeater", json=body)
 
 #     assert response.status_code == expected

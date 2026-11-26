@@ -5,9 +5,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from opentelemetry import trace
 
-from .schema import FlowType, GetProductsResult
-from .schema import Product as ProductSchema
-from .service import get_get_flow_products
+from src.app.api.products.domain.schema import FlowType, GetProductsResult
+from src.app.api.products.domain.schema import Product as ProductSchema
+from src.app.api.products.domain.service import get_get_flow_products
 
 tracer = trace.get_tracer(__name__)
 logger = logging.getLogger(__name__)

@@ -1,14 +1,3 @@
-## Установка зависимостей
-Список зависимостей для сервиса `scoring-service` расположен по пути `homework/services/scoring-service/poetry.lock`.
-
-Для установки зависимостей необходимо:
-
-0. Создать виртуальное окружение (Python >= 3.13), установить Poetry.
-1. Cпуститься из корня проекта в директорию сервиса - `cd .\services\scoring-service\`
-2. Выполнить команду установки `poetry install`.
-
-Сервис использует Python версии 3.13.15.
-
 ## Настройка окружения
 Для конфигурации подключения к сервису данных `user-data-service` создан файл `config.yaml` формата:
 
@@ -33,19 +22,6 @@ kafka:
 Для корректной работы необходимо запустить сервис данных в Docker-compose или следующим образом в отдельном терминале:
 1. Спуститься из корня проекта в директорию сервиса - `cd .\services\user-data-service\`
 2. Выполнить команду `poetry run uvicorn src.app.service:app --port 8002`.
-
-
-## Запуск сервиса
-Сервис может быть запущен с помощью команд в консоли, необходимо:
-1. Спуститься из корня проекта в директорию сервиса - `cd .\services\scoring-service\`
-2. Выполнить команду `poetry run uvicorn src.app.service:app --port 8001`.
-
-![alt text](docs/service_console_launch.png)
-
-Также сервис может быть запущен как часть системы в Docker:
-1. Из корня проекта запустить команду `docker-compose up --build`
-
-![alt text](docs/docker_compose_result.PNG)
 
 ## Работа сервиса
 ### Pioneer

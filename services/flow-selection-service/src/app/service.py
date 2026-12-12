@@ -4,10 +4,24 @@ from logging import ERROR, FileHandler, StreamHandler, basicConfig
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.app.api.products.domain.service import get_redis_config
 from src.app.api.products.router import router as router_products
+from src.app.monitoring.metrics import metrics_middleware
+from src.app.monitoring.metrics import router as router_metrics
+from src.app.monitoring.tracing import (
+    instrument_fastapi,
+    instrument_httpx,
+    instrument_redis,
+    setup_telemetry,
+)
 from src.app.redis import RedisConnection
+
+# Инициализация сборки трейсов
+setup_telemetry()
+instrument_httpx()
+instrument_redis()
 
 basicConfig(
     level=ERROR,
@@ -30,7 +44,14 @@ async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
 
 app = FastAPI(lifespan=lifespan)
 
+# Инициализация сборки трейсов FastAPI
+instrument_fastapi(app)
+
 app.include_router(router_products)
+
+# Middleware и эндпоинт для сбора метрик
+app.add_middleware(BaseHTTPMiddleware, metrics_middleware)
+app.include_router(router_metrics)
 
 
 @app.get("/health", tags=["Health"])

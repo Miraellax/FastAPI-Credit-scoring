@@ -18,7 +18,7 @@ from src.app.redis import RedisConnection
 router = APIRouter(prefix="/api/products", tags=["Products"])
 
 
-@router.post("/", response_model=FlowSelectionResultSchema)
+@router.post("", response_model=FlowSelectionResultSchema)
 async def post_get_products(
     request: Request,
     flow_selection_data: FlowSelectionRequestSchema,

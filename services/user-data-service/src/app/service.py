@@ -6,6 +6,7 @@ from typing import Any
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.app.api.products.router import router as router_products
 from src.app.api.user_data.router import router as router_user_data
@@ -14,7 +15,23 @@ from src.app.api.user_data.storage.repository import (
     get_history_repository,
     get_profile_repository,
 )
+from src.app.database import engine
 from src.app.kafka_consumer import KafkaConsumer, get_kafka_config
+from src.app.monitoring.metrics import metrics_middleware
+from src.app.monitoring.metrics import router as router_metrics
+from src.app.monitoring.tracing import (
+    instrument_fastapi,
+    instrument_httpx,
+    instrument_kafka,
+    instrument_sqlalchemy,
+    setup_telemetry,
+)
+
+# Инициализация сборки трейсов
+setup_telemetry()
+instrument_httpx()
+instrument_sqlalchemy(engine.sync_engine)
+instrument_kafka()
 
 basicConfig(
     level=ERROR,
@@ -56,8 +73,15 @@ async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
 
 app = FastAPI(lifespan=lifespan)
 
+# Инициализация сборки трейсов FastAPI
+instrument_fastapi(app)
+
 app.include_router(router_products)
 app.include_router(router_user_data)
+
+# Middleware и эндпоинт для сбора метрик
+app.add_middleware(BaseHTTPMiddleware, metrics_middleware)
+app.include_router(router_metrics)
 
 
 @app.get("/health", tags=["Health"])
